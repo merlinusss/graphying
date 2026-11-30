@@ -1,0 +1,3487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graphying - By Merlinus</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='18' cy='6' r='3'/%3E%3Ccircle cx='12' cy='18' r='3'/%3E%3Cline x1='8.5' y1='7.5' x2='15.5' y2='7.5'/%3E%3Cline x1='7.5' y1='8.5' x2='10.8' y2='15.5'/%3E%3Cline x1='16.5' y1='8.5' x2='13.2' y2='15.5'/%3E%3C/svg%3E" />
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-surface: #111827;
+      --bg-elevated: #1e293b;
+      --bg-hover: #283548;
+      --bg-active: #1e3a5f;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-subtle: #1e293b;
+      --border-default: #334155;
+      --border-focus: #38bdf8;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --pink: #ec4899;
+      --cyan: #06b6d4;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background: rgba(56, 189, 248, 0.28);
+      color: var(--text-primary);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-surface);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-default);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    body {
+      font-family: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      caret-color: var(--accent);
+    }
+
+    .num, .mono {
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-default);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      z-index: 1000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+
+    .brand-mark {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--accent);
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .brand-text h1 {
+      font-size: 25px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-text p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .segmented-control {
+      display: inline-flex;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 2px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      width: 34px;
+      height: 30px;
+      padding: 0;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: var(--bg-canvas);
+    }
+
+    /* Dropdown Atribut */
+    .attr-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .attr-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 150px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 1200;
+    }
+
+    .attr-menu.open {
+      display: flex;
+    }
+
+    .attr-option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 7px 10px;
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .attr-option:hover {
+      background: var(--bg-elevated);
+    }
+
+    .radio-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .attr-option.checked .radio-dot {
+      border-color: var(--accent);
+    }
+
+    .attr-option.checked .radio-dot::after {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--text-muted);
+    }
+
+    .btn.active {
+      background: var(--bg-active);
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .btn-primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #052e16;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: #34d399;
+      border-color: #34d399;
+    }
+
+    .btn-warning {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    .path-item:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    .icon {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Sidebar (Overlay di atas peta agar peta tidak pernah bergeser saat dibuka/tutup) */
+    .sidebar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 440px;
+      background: rgba(17, 24, 39, 0.96);
+      backdrop-filter: blur(8px);
+      border-right: 1px solid var(--border-default);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 750;
+      box-shadow: 10px 0 28px rgba(0, 0, 0, 0.45);
+      transform: translateX(0);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sidebar.collapsed {
+      transform: translateX(-100%);
+      pointer-events: none;
+    }
+
+    .sidebar-pin-toggle {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      z-index: 850;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sidebar-pin-toggle:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .map-zoom-controls {
+      position: absolute;
+      top: 44px;
+      left: 8px;
+      z-index: 850;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    #appSidebar.collapsed ~ .map-zoom-controls {
+      display: flex;
+    }
+
+    .map-zoom-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .map-zoom-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      height: 44px;
+      border-bottom: 1px solid var(--border-default);
+      background: var(--bg-canvas);
+      padding: 0 12px 0 46px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      height: 32px;
+      padding: 0 8px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Compact Summary Strip */
+    .graph-summary-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .summary-metric {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .summary-metric strong {
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      color: var(--text-primary);
+    }
+
+    .summary-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border-default);
+    }
+
+    /* Section Heading */
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .pane-heading {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+    }
+
+    .link-action {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+    }
+
+    .link-action:hover {
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    /* Path List Items */
+    .path-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .path-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .path-item:hover {
+      background: var(--bg-hover);
+      border-color: var(--text-muted);
+    }
+
+    .path-item.selected {
+      background: var(--bg-active);
+      border-color: var(--path-color, var(--accent));
+    }
+
+    .path-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .path-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .path-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--path-color);
+      flex-shrink: 0;
+    }
+
+    .path-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .path-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-shortest {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .badge-dist {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      border: 1px solid var(--border-default);
+    }
+
+    .path-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      line-height: 1.5;
+      max-width: 65ch;
+    }
+
+    /* Node Sequence */
+    .node-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .node-tag {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      padding: 3px 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .node-tag .node-id {
+      font-family: 'IBM Plex Mono', monospace;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .flow-sep {
+      color: var(--text-muted);
+      font-size: 12.5px;
+      user-select: none;
+    }
+
+    .edge-breakdown {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-default);
+      display: none;
+    }
+
+    .path-item.compact-inactive .path-desc,
+    .path-item.compact-inactive .node-flow,
+    .path-item.compact-inactive .edge-breakdown {
+      display: none;
+    }
+
+    .path-item.compact-inactive {
+      padding: 10px 14px;
+      opacity: 0.78;
+    }
+
+    .path-item.compact-inactive:hover {
+      opacity: 1;
+    }
+
+    .path-item.compact-inactive .path-header {
+      margin-bottom: 0;
+    }
+
+    .breakdown-heading {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .edge-step-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+    }
+
+    .edge-step-row:last-child {
+      border-bottom: none;
+    }
+
+    .vertex-editor-box {
+      margin-top: 10px;
+      padding: 10px;
+      background: rgba(11, 17, 32, 0.65);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      display: none;
+    }
+
+    .path-item.selected .vertex-editor-box {
+      display: block;
+    }
+
+    .vertex-editor-hint {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .vertex-slot-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .vertex-slot-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .vertex-slot-select {
+      flex: 1;
+      padding: 5px 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .vertex-slot-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .vertex-slot-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--accent);
+    }
+
+    /* Data Tables */
+    .table-group {
+      margin-bottom: 22px;
+    }
+
+    .table-group h2 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .data-table th,
+    .data-table td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .data-table th {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .data-table tbody tr:hover td {
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .text-right {
+      text-align: right !important;
+    }
+
+    /* Custom Builder Sections */
+    .form-section {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .form-section h2 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+
+    .form-section p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .form-input,
+    .form-select {
+      width: 100%;
+      padding: 8px 10px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .form-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .draft-well {
+      min-height: 38px;
+      padding: 8px 10px;
+      background: var(--bg-canvas);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-default);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .toast-container {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(360px, calc(100vw - 32px));
+      pointer-events: none;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.45);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+      pointer-events: auto;
+      animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .toast.success {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+    .toast.error {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    .toast.toast-out {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .icon-only-btn {
+      background: transparent;
+      border: none;
+      padding: 4px;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      transition: color 0.15s ease;
+    }
+
+    .icon-only-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .icon-only-btn .icon {
+      width: 14px;
+      height: 14px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 390px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 20px 44px rgba(2, 6, 23, 0.55);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .color-row:last-child {
+      border-bottom: none;
+    }
+
+    .color-input-pill {
+      width: 38px;
+      height: 28px;
+      padding: 2px;
+      border-radius: 6px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-canvas);
+      cursor: pointer;
+    }
+
+    /* Map Container */
+    .map-wrapper {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #0b1120;
+    }
+
+    #map {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    .rotate-control-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .rotate-toggle-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease;
+    }
+
+    .rotate-toggle-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .rotate-toggle-btn.active {
+      color: var(--accent);
+    }
+
+    .rotate-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 220px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      box-shadow: 0 12px 26px rgba(2, 6, 23, 0.55);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 1200;
+    }
+
+    .rotate-popover.open {
+      display: flex;
+    }
+
+    .rotate-popover-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .rotate-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .map-compass {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      z-index: 1000;
+      box-sizing: border-box;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .map-compass:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+    }
+
+    .map-compass-needle {
+      width: 22px;
+      height: 22px;
+      transform-origin: center center;
+      transition: transform 0.08s linear;
+    }
+
+    /* Filter khusus pada layer OpenStreetMap Resmi (100% Free Tanpa API Key)
+       agar warna jalan oranye/kuning/hijau berubah menjadi putih-abu bersih,
+       sehingga HANYA garis Path graf yang berwarna */
+    .osm-white-clean {
+      filter: grayscale(100%) opacity(0.36);
+    }
+
+    .osm-high-contrast-bw {
+      filter: grayscale(100%) opacity(0.65);
+    }
+
+    .osm-dark-clean {
+      filter: grayscale(100%);
+    }
+
+    /* Status Bar Overlay */
+    .map-status-bar {
+      position: absolute;
+      bottom: 20px;
+      left: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 500;
+      z-index: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      max-width: calc(100% - 310px);
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Floating Legend on Map */
+    .map-legend {
+      position: absolute;
+      bottom: 20px;
+      right: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      z-index: 800;
+      width: 268px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+      transition: width 0.18s ease, padding 0.18s ease;
+    }
+
+    .map-legend.collapsed {
+      width: auto;
+      padding: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+
+    .map-legend.collapsed .legend-body {
+      display: none;
+    }
+
+    .legend-header {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .legend-toggle-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .legend-toggle-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .legend-body {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-default);
+    }
+
+    .legend-path-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px;
+      margin: 0 -6px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .legend-path-btn:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .legend-line {
+      width: 18px;
+      height: 4px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Custom Leaflet Node Markers */
+    .graph-node-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      border: 2.5px solid var(--accent);
+      color: var(--text-primary);
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: grab;
+    }
+
+    .graph-node-marker:active {
+      cursor: grabbing;
+    }
+
+    .graph-node-marker:hover {
+      transform: scale(1.16);
+    }
+
+    .graph-node-marker.node-start {
+      background: var(--green);
+      border-color: #d1fae5;
+      color: #052e16;
+      width: 36px;
+      height: 36px;
+      font-size: 12.5px;
+    }
+
+    .graph-node-marker.node-end {
+      background: var(--red);
+      border-color: #fee2e2;
+      color: #ffffff;
+      width: 36px;
+      height: 36px;
+      font-size: 12.5px;
+    }
+
+    .graph-node-marker.node-active {
+      background: var(--accent);
+      color: var(--bg-canvas);
+      border-color: #ffffff;
+    }
+
+    .graph-node-marker.node-selected {
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.9), 0 4px 12px rgba(0, 0, 0, 0.6);
+      border-color: #fbbf24 !important;
+      transform: scale(1.18);
+    }
+
+    .node-label-tooltip {
+      background: var(--bg-surface) !important;
+      border: 1px solid var(--border-default) !important;
+      color: var(--text-primary) !important;
+      font-family: 'Atkinson Hyperlegible', sans-serif !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      padding: 4px 8px !important;
+      border-radius: var(--radius-sm) !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    .node-label-tooltip::before {
+      display: none !important;
+    }
+
+    .edge-weight-label {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Leaflet Controls Theme Override */
+    .leaflet-bar a,
+    .leaflet-control-layers {
+      background-color: var(--bg-surface) !important;
+      color: var(--text-primary) !important;
+      border-color: var(--border-default) !important;
+    }
+
+    .leaflet-top.leaflet-right {
+      top: 46px !important;
+      right: 10px !important;
+    }
+
+    .leaflet-top.leaflet-right .leaflet-control-layers {
+      margin: 0 !important;
+    }
+
+    .leaflet-control-layers:not(.leaflet-control-layers-expanded) {
+      box-sizing: border-box !important;
+      width: 32px !important;
+      height: 32px !important;
+      border: 1px solid var(--border-default) !important;
+      border-radius: var(--radius-sm) !important;
+      background-color: var(--bg-elevated) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    .leaflet-control-layers-toggle {
+      width: 30px !important;
+      height: 30px !important;
+      background-position: center center !important;
+      background-size: 18px 18px !important;
+    }
+
+    .leaflet-bar a:hover {
+      background-color: var(--bg-elevated) !important;
+    }
+
+    .leaflet-control-layers-expanded {
+      padding: 8px 12px !important;
+      font-family: 'Atkinson Hyperlegible', sans-serif !important;
+      font-size: 13px !important;
+    }
+
+    @media (max-width: 1180px) {
+      header {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .top-controls {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (max-width: 960px) {
+      header {
+        padding: 10px 14px;
+      }
+      .sidebar {
+        width: 100%;
+        max-width: 380px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-text">
+        <h1>Graphying</h1>
+      </div>
+    </div>
+
+    <div class="top-controls" role="toolbar" aria-label="Kontrol Visualisasi Peta">
+      <div class="rotate-control-wrap" id="rotateControlWrap">
+        <button type="button" class="rotate-toggle-btn" id="btnToggleRotate" onclick="toggleRotatePopover(event)" title="Rotasi Peta" aria-label="Rotasi Peta" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        </button>
+        <div class="rotate-popover" id="rotatePopover" onclick="event.stopPropagation()">
+          <div class="rotate-popover-header">
+            <span>Rotasi Peta</span>
+            <span class="mono" id="mapRotateValue" style="color:var(--text-primary);font-variant-numeric:tabular-nums;">0°</span>
+          </div>
+          <input type="range" id="mapRotateSlider" class="rotate-slider" min="-180" max="180" step="1" value="0" oninput="setMapRotation(this.value)" aria-label="Sudut rotasi peta" />
+        </div>
+      </div>
+
+      <div class="segmented-control" role="group" aria-label="Mode Geometri Garis Edge">
+        <button type="button" class="seg-btn active" id="btnModeRoad" onclick="setGeometryMode('road')" title="Rute Motor" aria-label="Rute Motor">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2l2 5.5M5.5 17.5L9 11h5l2 6.5M9 11L7 7h3"/></svg>
+        </button>
+        <button type="button" class="seg-btn" id="btnModeStraight" onclick="setGeometryMode('straight')" title="Graf Garis Lurus" aria-label="Graf Garis Lurus">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><line x1="6.5" y1="17.5" x2="17.5" y2="6.5"/></svg>
+        </button>
+      </div>
+
+      <div class="attr-dropdown" id="attrDropdown">
+        <button type="button" class="btn active" id="btnAttrDropdown" onclick="toggleAttrMenu(event)" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Atribut
+          <svg class="icon" style="width:12px;height:12px;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="attr-menu" id="attrMenu" role="menu">
+          <button type="button" class="attr-option checked" id="optAttrWeights" onclick="toggleWeightLabels(event)" role="menuitemcheckbox" aria-checked="true">
+            <span class="radio-dot"></span>
+            <span>Bobot</span>
+          </button>
+          <button type="button" class="attr-option checked" id="optAttrNodes" onclick="toggleNodeMarkers(event)" role="menuitemcheckbox" aria-checked="true">
+            <span class="radio-dot"></span>
+            <span>Simpul</span>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="btn" onclick="showAllPaths()">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        Semua Path
+      </button>
+
+      <button type="button" class="btn btn-primary" onclick="runDijkstraHighlight()">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Rute Terpendek
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Fixed Left Icon-Only Sidebar Toggle -->
+    <button type="button" class="sidebar-pin-toggle" id="btnPinToggleSidebar" onclick="toggleSidebar()" title="Buka / Tutup Panel Sidebar" aria-label="Buka atau Tutup Panel Sidebar" aria-expanded="true">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+    </button>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="appSidebar" aria-label="Panel Data Graf dan Rute">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true" class="tab-btn active" onclick="switchTab('table')">Tabel graf</button>
+        <button type="button" role="tab" aria-selected="false" class="tab-btn" onclick="switchTab('custom')">Path custom</button>
+      </div>
+
+      <!-- TAB 1: TABLE (NODES, EDGES, COMPARISON) -->
+      <div class="tab-content active" id="tab-table" role="tabpanel">
+        <div class="table-group">
+          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+            <h2 style="margin-bottom: 0;">Perbandingan path</h2>
+            <button type="button" class="icon-only-btn" onclick="openPathColorsModal()" title="Ubah Warna Path" aria-label="Ubah Warna Path">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </button>
+          </div>
+          <table class="data-table" id="comparisonTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Alur Simpul</th>
+                <th class="text-right">Jarak</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="table-group">
+          <h2>Daftar Simpul</h2>
+          <table class="data-table" id="nodesTable">
+            <thead>
+              <tr>
+                <th>Simpul</th>
+                <th>Nama Lokasi</th>
+                <th class="text-right">Koordinat</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="table-group">
+          <h2>Daftar Sisi</h2>
+          <table class="data-table" id="edgesTable">
+            <thead>
+              <tr>
+                <th>Sisi</th>
+                <th>Ruas Jalan</th>
+                <th class="text-right">Bobot</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: CUSTOM BUILDER -->
+      <div class="tab-content" id="tab-custom" role="tabpanel">
+        <section class="form-section">
+          <h2>Rute Custom (Hulu → Hilir)</h2>
+          <p>Pilih 2 titik di peta untuk Simpul Hulu &amp; Hilir, lalu cari 5 path alternatif.</p>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <button type="button" class="btn btn-primary" id="btnAddEndpoints" onclick="toggleAddEndpointsMode()" style="width: 100%; justify-content: center;">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M8.5 15.5L15.5 8.5"/></svg>
+              Tambah Simpul Hulu &amp; Hilir
+            </button>
+            <button type="button" class="btn btn-primary" id="btnFind5Paths" onclick="findFiveAlternativePaths()" style="width: 100%; justify-content: center;">
+              <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Cari 5 Path Alternatif
+            </button>
+            <button type="button" class="btn" id="btnResetGraph" onclick="resetGraph()" style="width: 100%; justify-content: center; border-color: rgba(239, 68, 68, 0.35); color: #fca5a5;">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              Reset Graf
+            </button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Zoom In / Out (hanya tampil saat sidebar ditutup) -->
+    <div class="map-zoom-controls" id="mapZoomGroup" role="group" aria-label="Kontrol Zoom Peta">
+      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(0.25)" title="Perbesar Peta (+0.25)" aria-label="Perbesar Peta">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(-0.25)" title="Perkecil Peta (-0.25)" aria-label="Perkecil Peta">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+
+    <!-- Map Area -->
+    <main class="map-wrapper" aria-label="Peta Graf Kota Medan">
+      <div id="map"></div>
+      <button type="button" class="map-compass" id="mapCompass" onclick="setMapRotation(0)" title="Kompas (Klik untuk reset Utara 0°)" aria-label="Kompas arah Utara">
+        <svg id="mapCompassNeedle" class="map-compass-needle" viewBox="0 0 32 32">
+          <text x="16" y="7" text-anchor="middle" font-size="7" font-weight="700" fill="#ef4444" font-family="Atkinson Hyperlegible, sans-serif">N</text>
+          <polygon points="16,9 19.2,17 16,15.5 12.8,17" fill="#ef4444" />
+          <polygon points="16,26 19.2,17 16,18.5 12.8,17" fill="#94a3b8" />
+        </svg>
+      </button>
+    </main>
+  </div>
+
+  <!-- Modal Ubah Warna Path -->
+  <div id="pathColorsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="colorModalTitle" onclick="if (event.target === this) closePathColorsModal()">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="colorModalTitle">Ubah Warna Path</h3>
+        <button type="button" class="icon-only-btn" onclick="closePathColorsModal()" aria-label="Tutup modal">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="pathColorRows"></div>
+      <div style="display: flex; gap: 8px; margin-top: 16px;">
+        <button type="button" class="btn" onclick="resetPathColorsDefault()" style="flex: 1; justify-content: center;">Reset</button>
+        <button type="button" class="btn btn-primary" onclick="savePathColorsModal()" style="flex: 1.4; justify-content: center;">Simpan Warna</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS + Native Rotate Plugin -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
+  <script>
+    /********************************************************************
+     * 1. DATA GRAF KOTA MEDAN: PULO BRAYAN (V1) -> POLMED (V13)
+     ********************************************************************/
+    const nodes = [
+      { id: 'V1',  name: 'Simpang Pulo Brayan (Titik Awal)', lat: 3.6285, lng: 98.6696, role: 'start' },
+      { id: 'V2',  name: 'Simpang Glugur (Jl. Yos Sudarso)', lat: 3.6105, lng: 98.6725, role: 'mid' },
+      { id: 'V3',  name: 'Simpang Karya / Cilincing',       lat: 3.6150, lng: 98.6602, role: 'mid' },
+      { id: 'V4',  name: 'Simpang Sei Agul (Amir Hamzah)',   lat: 3.6032, lng: 98.6548, role: 'mid' },
+      { id: 'V5',  name: 'Lapangan Merdeka / Stasiun Medan', lat: 3.5912, lng: 98.6775, role: 'mid' },
+      { id: 'V6',  name: 'Simpang Cemara / Krakatau',        lat: 3.6265, lng: 98.6938, role: 'mid' },
+      { id: 'V7',  name: 'Simpang Aksara / HM Yamin',        lat: 3.5985, lng: 98.7052, role: 'mid' },
+      { id: 'V8',  name: 'Bundaran Majestik (Gatot Subroto)',lat: 3.5902, lng: 98.6612, role: 'mid' },
+      { id: 'V9',  name: 'Simpang Manhattan (Ringroad)',     lat: 3.5895, lng: 98.6275, role: 'mid' },
+      { id: 'V10', name: 'Simpang Kampung Lalang',           lat: 3.6052, lng: 98.6168, role: 'mid' },
+      { id: 'V11', name: 'Masjid Raya / Istana Maimun',      lat: 3.5752, lng: 98.6872, role: 'mid' },
+      { id: 'V12', name: 'Simpang Kampus USU (Dr. Mansyur)', lat: 3.5675, lng: 98.6592, role: 'mid' },
+      { id: 'V13', name: 'Politeknik Negeri Medan (Polmed)', lat: 3.5621, lng: 98.6558, role: 'end' }
+    ];
+
+    const edges = [
+      // Jalur Tengah (Poros Yos Sudarso - Balai Kota - Sudirman - USU)
+      { from: 'V1',  to: 'V2',  road: 'Jl. KL. Yos Sudarso',                   weight: 2.4 },
+      { from: 'V2',  to: 'V5',  road: 'Jl. Putri Hijau / Balai Kota',          weight: 2.2 },
+      { from: 'V5',  to: 'V12', road: 'Jl. Jend. Sudirman → Jl. Pattimura',    weight: 3.5 },
+      { from: 'V12', to: 'V13', road: 'Jl. Dr. Mansyur → Jl. Almamater',       weight: 0.8 },
+
+      // Jalur Barat Tengah (Karya - Amir Hamzah - Iskandar Muda)
+      { from: 'V1',  to: 'V3',  road: 'Jl. Pertempuran → Jl. Karya',           weight: 1.9 },
+      { from: 'V3',  to: 'V4',  road: 'Jl. Karya → Jl. Gereja',                weight: 1.3 },
+      { from: 'V4',  to: 'V8',  road: 'Jl. T. Amir Hamzah',                    weight: 1.5 },
+      { from: 'V8',  to: 'V12', road: 'Jl. Iskandar Muda → Jl. Jamin Ginting', weight: 2.4 },
+
+      // Penghubung Silang (Cross Edges)
+      { from: 'V2',  to: 'V8',  road: 'Jl. H. Adam Malik → Gatot Subroto',     weight: 2.6 },
+      { from: 'V8',  to: 'V5',  road: 'Jl. Gatot Subroto → Jl. Guru Patimpus', weight: 1.9 },
+
+      // Jalur Timur (Krakatau - HM Yamin - Sisingamangaraja - Juanda)
+      { from: 'V1',  to: 'V6',  road: 'Jl. Bilal → Jl. Gunung Krakatau',       weight: 3.1 },
+      { from: 'V6',  to: 'V7',  road: 'Jl. Krakatau → Jl. Prof. HM Yamin',     weight: 3.4 },
+      { from: 'V7',  to: 'V11', road: 'Jl. Thamrin → Jl. Sisingamangaraja',    weight: 3.2 },
+      { from: 'V5',  to: 'V11', road: 'Jl. Brigjen Katamso',                   weight: 2.1 },
+      { from: 'V11', to: 'V13', road: 'Jl. Ir. H. Juanda → Jl. Padang Bulan',  weight: 4.1 },
+
+      // Jalur Barat Luar (Helvetia / Ringroad Gagak Hitam / Setiabudi)
+      { from: 'V3',  to: 'V10', road: 'Jl. Kapten Sumarsono → Helvetia',       weight: 4.9 },
+      { from: 'V10', to: 'V9',  road: 'Jl. Gatot Subroto → Simpang Manhattan', weight: 2.5 },
+      { from: 'V8',  to: 'V9',  road: 'Jl. Gatot Subroto (Koridor Sunggal)',   weight: 3.8 },
+      { from: 'V9',  to: 'V13', road: 'Jl. Ringroad Gagak Hitam → Setiabudi',  weight: 4.6 }
+    ];
+
+    const predefinedPaths = [
+      {
+        id: 'P1',
+        name: 'Path 1: Jalur Barat-Tengah (Via Karya & Iskandar Muda)',
+        color: '#10b981',
+        description: 'Melalui Jl. Karya → T. Amir Hamzah → Bundaran Majestik → Jl. Iskandar Muda → Kampus USU → Polmed.',
+        nodes: ['V1', 'V3', 'V4', 'V8', 'V12', 'V13']
+      },
+      {
+        id: 'P2',
+        name: 'Path 2: Jalur Poros Kota (Via Yos Sudarso & Lap. Merdeka)',
+        color: '#38bdf8',
+        description: 'Melalui Jl. KL Yos Sudarso → Glugur → Putri Hijau → Lapangan Merdeka → Sudirman/Pattimura → USU → Polmed.',
+        nodes: ['V1', 'V2', 'V5', 'V12', 'V13']
+      },
+      {
+        id: 'P3',
+        name: 'Path 3: Jalur Silang Adam Malik (Via Glugur & Gatot Subroto)',
+        color: '#f59e0b',
+        description: 'Melalui Yos Sudarso → Simpang Glugur → Jl. H. Adam Malik → Bundaran Majestik → Iskandar Muda → USU → Polmed.',
+        nodes: ['V1', 'V2', 'V8', 'V12', 'V13']
+      },
+      {
+        id: 'P4',
+        name: 'Path 4: Jalur Timur (Via Krakatau, Aksara & Masjid Raya)',
+        color: '#ec4899',
+        description: 'Memutar dari sisi Timur: Jl. Bilal → Gunung Krakatau → Simpang Aksara → Masjid Raya → Jl. Juanda → Polmed.',
+        nodes: ['V1', 'V6', 'V7', 'V11', 'V13']
+      },
+      {
+        id: 'P5',
+        name: 'Path 5: Jalur Lingkar Barat (Via Helvetia & Ringroad Setiabudi)',
+        color: '#a855f7',
+        description: 'Memutar dari sisi Barat: Jl. Karya → Kapten Sumarsono → Kampung Lalang → Manhattan Ringroad → Setiabudi → Polmed.',
+        nodes: ['V1', 'V3', 'V10', 'V9', 'V13']
+      }
+    ];
+
+    /********************************************************************
+     * 2. INISIALISASI PETA LEAFLET & BASEMAP GRATIS TANPA API KEY
+     ********************************************************************/
+    const map = L.map('map', {
+      center: [3.5965, 98.6650],
+      zoom: 13,
+      zoomSnap: 0.25,
+      zoomDelta: 0.25,
+      zoomControl: false,
+      rotate: true,
+      bearing: 0,
+      touchRotate: true,
+      shiftKeyRotate: true,
+      rotateControl: false
+    });
+
+    function zoomMapStep(delta) {
+      map.setZoom(map.getZoom() + delta);
+    }
+
+    // 100% menggunakan OpenStreetMap Official Tile Server (Gratis selamanya & Tanpa API Key)
+    // Diubah menjadi Putih Bersih via CSS Filter pada tile pane saja agar Path tetap berwarna cerah
+    const osmWhiteClean = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+      className: 'osm-white-clean'
+    }).addTo(map);
+
+    const osmBwContrast = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+      className: 'osm-high-contrast-bw'
+    });
+
+    const osmDarkMode = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+      className: 'osm-dark-clean'
+    });
+
+    const osmOriginalColor = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19
+    });
+
+    const esriLightWhite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 16
+    });
+
+    L.control.layers({
+      "Peta putih bersih": osmWhiteClean,
+      "Peta putih polos": esriLightWhite,
+      "Peta Abu-Putih": osmBwContrast,
+      "OpenStreetMap": osmOriginalColor
+    }, null, { position: 'topright' }).addTo(map);
+
+    let mapRotationDeg = 0;
+    function toggleRotatePopover(ev) {
+      if (ev) ev.stopPropagation();
+      const pop = document.getElementById('rotatePopover');
+      const btn = document.getElementById('btnToggleRotate');
+      if (!pop || !btn) return;
+      const isOpen = pop.classList.toggle('open');
+      btn.classList.toggle('active', isOpen || mapRotationDeg !== 0);
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    function syncRotationUI(rawDeg) {
+      let deg = Math.round(Number(rawDeg) || 0) % 360;
+      if (deg > 180) deg -= 360;
+      if (deg < -180) deg += 360;
+      mapRotationDeg = deg;
+      const needle = document.getElementById('mapCompassNeedle');
+      if (needle) needle.style.transform = `rotate(${deg}deg)`;
+      const slider = document.getElementById('mapRotateSlider');
+      if (slider) slider.value = String(deg);
+      const valLabel = document.getElementById('mapRotateValue');
+      if (valLabel) valLabel.textContent = `${deg}°`;
+      const btn = document.getElementById('btnToggleRotate');
+      const pop = document.getElementById('rotatePopover');
+      if (btn) btn.classList.toggle('active', (pop && pop.classList.contains('open')) || deg !== 0);
+    }
+
+    function setMapRotation(degVal) {
+      const deg = Math.max(-180, Math.min(180, Number(degVal) || 0));
+      if (typeof map.setBearing === 'function') {
+        map.setBearing(deg);
+      }
+      syncRotationUI(deg);
+    }
+
+    map.on('rotate', () => {
+      if (typeof map.getBearing === 'function') {
+        syncRotationUI(map.getBearing());
+      }
+    });
+
+    let geometryMode = 'road';
+    let showWeights = true;
+    let showNodes = true;
+    let activePathId = 'ALL';
+    let startNodeId = 'V1';
+    let endNodeId = 'V13';
+    let selectedVertexId = null;
+    let endpointPlacementStep = 0; // 0 = idle, 1 = tunggu klik Hulu, 2 = tunggu klik Hilir
+    let isSearchingPaths = false;
+    let isDraggingNode = false;
+    let pendingRenderAfterDrag = false;
+    const edgeFetchSeq = {};
+
+    // Penghasil ID Simpul Unik (Tidak pernah bentrok walau ada simpul yang dihapus)
+    function generateNextNodeId() {
+      let maxNum = 0;
+      nodes.forEach(n => {
+        const num = parseInt(String(n.id).replace(/^V/i, ''), 10);
+        if (!isNaN(num) && num > maxNum) maxNum = num;
+      });
+      return `V${maxNum + 1}`;
+    }
+
+    const DEFAULT_MEDAN_MOTO_GEOMETRIES = {"V1-V2":{"fromId":"V1","toId":"V2","coords":[[3.62852,98.6695],[3.62835,98.66946],[3.62789,98.6694],[3.62736,98.66934],[3.62702,98.66929],[3.6268,98.66926],[3.6265,98.66921],[3.62598,98.66913],[3.62555,98.6691],[3.62535,98.6691],[3.62498,98.66911],[3.62481,98.66913],[3.62464,98.66915],[3.62448,98.66918],[3.6242,98.66926],[3.62376,98.66943],[3.62353,98.66953],[3.62331,98.66963],[3.62304,98.66975],[3.62234,98.67011],[3.62214,98.6702],[3.62194,98.67031],[3.62098,98.67075],[3.62033,98.67096],[3.62012,98.671],[3.62008,98.67102],[3.62005,98.6709],[3.62,98.67065],[3.61999,98.67037],[3.61999,98.67012],[3.61999,98.67007],[3.62002,98.66992],[3.62005,98.66984],[3.62007,98.6698],[3.62016,98.66968],[3.62039,98.66932],[3.62041,98.66927],[3.61985,98.66886],[3.61981,98.66881],[3.61977,98.66877],[3.61976,98.66872],[3.61975,98.66868],[3.61975,98.66864],[3.61977,98.6686],[3.6198,98.66854],[3.61992,98.66826],[3.62011,98.66795],[3.62017,98.6679],[3.62023,98.66773],[3.62025,98.66754],[3.62026,98.66729],[3.62018,98.66704],[3.62008,98.66691],[3.61977,98.66667],[3.61958,98.66658],[3.61928,98.66652],[3.61893,98.66645],[3.61855,98.66639],[3.61826,98.66633],[3.61794,98.66629],[3.61781,98.66628],[3.6177,98.66632],[3.61758,98.66639],[3.6175,98.66651],[3.61747,98.66685],[3.61749,98.66711],[3.61753,98.66743],[3.61753,98.66752],[3.61752,98.66761],[3.61747,98.66768],[3.61734,98.66775],[3.61707,98.66776],[3.617,98.66776],[3.61695,98.66775],[3.61688,98.66771],[3.61679,98.66766],[3.61672,98.66764],[3.61661,98.66761],[3.61652,98.66761],[3.61615,98.66756],[3.61569,98.66754],[3.61537,98.66757],[3.61516,98.66762],[3.61499,98.66772],[3.61477,98.66791],[3.61447,98.66827],[3.61423,98.66853],[3.61414,98.66861],[3.61364,98.66895],[3.61345,98.66907],[3.61335,98.66909],[3.61305,98.66908],[3.61305,98.66911],[3.61306,98.66961],[3.61278,98.66977],[3.61273,98.66981],[3.61256,98.66989],[3.61257,98.66992],[3.61257,98.66994],[3.61255,98.66996],[3.61252,98.67],[3.61247,98.67004],[3.61237,98.67011],[3.61233,98.67005],[3.61204,98.66966],[3.61191,98.66973],[3.61173,98.66984],[3.61155,98.66998],[3.61154,98.67],[3.61153,98.67002],[3.61153,98.67004],[3.61157,98.6701],[3.61137,98.67019],[3.61112,98.6703],[3.61088,98.67041],[3.61094,98.67055],[3.611,98.67067],[3.61096,98.67068],[3.61061,98.67078],[3.61036,98.67082],[3.61035,98.67097],[3.61035,98.67105],[3.61033,98.67109],[3.61031,98.67113],[3.61029,98.6712],[3.61021,98.67175],[3.61029,98.67201],[3.61032,98.67211],[3.61033,98.67215],[3.61033,98.67226],[3.61032,98.67248],[3.61041,98.67248],[3.61044,98.67249],[3.61047,98.67251]]},"V2-V5":{"fromId":"V2","toId":"V5","coords":[[3.61047,98.67251],[3.61044,98.67249],[3.61041,98.67248],[3.61032,98.67248],[3.61033,98.67226],[3.61033,98.67215],[3.61032,98.67211],[3.61029,98.67201],[3.61021,98.67175],[3.61029,98.6712],[3.61031,98.67113],[3.61033,98.67109],[3.61035,98.67105],[3.61035,98.67097],[3.61036,98.67082],[3.6103,98.67081],[3.61016,98.67082],[3.60995,98.67081],[3.60965,98.67078],[3.60951,98.67074],[3.60889,98.67051],[3.60932,98.66965],[3.60935,98.66927],[3.60937,98.66885],[3.60939,98.66862],[3.60765,98.66864],[3.60764,98.66898],[3.60763,98.66899],[3.60762,98.669],[3.60761,98.66901],[3.60759,98.66902],[3.60738,98.66903],[3.60689,98.66903],[3.60681,98.66931],[3.6068,98.6694],[3.60676,98.66946],[3.6067,98.66949],[3.60663,98.6695],[3.60657,98.66948],[3.60652,98.66944],[3.60649,98.66939],[3.60633,98.6693],[3.60624,98.66927],[3.60615,98.66924],[3.60589,98.66917],[3.60578,98.66916],[3.60565,98.66916],[3.60559,98.66916],[3.60541,98.66916],[3.60535,98.66916],[3.60506,98.66915],[3.6045,98.66915],[3.60412,98.66914],[3.60385,98.66913],[3.60358,98.66913],[3.60318,98.66912],[3.60313,98.66912],[3.6029,98.66912],[3.60259,98.66912],[3.60237,98.66912],[3.60219,98.66912],[3.60195,98.66912],[3.60188,98.66912],[3.60151,98.66912],[3.60125,98.66911],[3.60107,98.66911],[3.60053,98.66909],[3.59993,98.66907],[3.59979,98.66907],[3.59962,98.66906],[3.59894,98.66904],[3.59878,98.66904],[3.59835,98.66903],[3.59824,98.66902],[3.59794,98.66901],[3.59785,98.66901],[3.59766,98.669],[3.59756,98.669],[3.59739,98.669],[3.5971,98.66899],[3.59703,98.66898],[3.59669,98.66897],[3.59625,98.66896],[3.59621,98.66896],[3.59612,98.66899],[3.59596,98.66899],[3.59538,98.66898],[3.59523,98.66897],[3.59471,98.66896],[3.59418,98.66895],[3.59357,98.66893],[3.59341,98.66889],[3.59318,98.66889],[3.59302,98.66889],[3.59294,98.6689],[3.59284,98.66893],[3.59276,98.66903],[3.59263,98.66965],[3.59257,98.66984],[3.59253,98.66996],[3.59239,98.67048],[3.59236,98.67059],[3.59233,98.67068],[3.59231,98.67075],[3.59227,98.6708],[3.59203,98.67096],[3.59183,98.67109],[3.59166,98.67118],[3.59146,98.6713],[3.5911,98.67147],[3.59102,98.67151],[3.59066,98.67166],[3.59041,98.6718],[3.59026,98.67194],[3.59008,98.67204],[3.58996,98.67215],[3.58986,98.67229],[3.58977,98.67251],[3.58976,98.67258],[3.58975,98.67263],[3.58968,98.6732],[3.58967,98.67332],[3.58964,98.67368],[3.58964,98.67382],[3.58967,98.67437],[3.58974,98.67475],[3.58976,98.67494],[3.58977,98.67502],[3.58973,98.67511],[3.58973,98.67516],[3.58977,98.67567],[3.58977,98.6757],[3.58986,98.67628],[3.58999,98.6771],[3.59004,98.67739],[3.59006,98.67747],[3.59007,98.6775],[3.59014,98.6777],[3.59064,98.6775],[3.59074,98.67747],[3.59081,98.67744],[3.59098,98.67738],[3.59106,98.67737],[3.59108,98.67737],[3.59109,98.67736],[3.59115,98.67739],[3.59121,98.67742],[3.59138,98.67755],[3.59142,98.67758],[3.59144,98.67762],[3.59152,98.67783],[3.59156,98.67797],[3.59146,98.678],[3.59135,98.67764],[3.59133,98.67761],[3.59131,98.67759],[3.59128,98.67757],[3.59121,98.67753],[3.59119,98.67752]]},"V12-V5":{"fromId":"V5","toId":"V12","coords":[[3.59124,98.67744],[3.59138,98.67755],[3.59144,98.67762],[3.59152,98.67783],[3.59156,98.67797],[3.59167,98.67829],[3.5917,98.67836],[3.59185,98.67885],[3.59186,98.67897],[3.59182,98.67907],[3.59174,98.67914],[3.59168,98.67916],[3.59161,98.67921],[3.59091,98.67946],[3.5909,98.67946],[3.59049,98.67961],[3.59009,98.67974],[3.59004,98.67975],[3.58993,98.67979],[3.58984,98.67982],[3.58975,98.67983],[3.58967,98.67982],[3.58962,98.6798],[3.58955,98.67974],[3.58949,98.67966],[3.58945,98.67959],[3.58928,98.67927],[3.58927,98.67926],[3.58922,98.67914],[3.58916,98.67903],[3.58896,98.67859],[3.58895,98.67856],[3.58882,98.67828],[3.5888,98.67822],[3.58873,98.6781],[3.58871,98.67802],[3.58865,98.67761],[3.58784,98.67779],[3.58758,98.67786],[3.5874,98.67725],[3.58694,98.67542],[3.5869,98.67526],[3.58687,98.67487],[3.58688,98.67445],[3.58688,98.67395],[3.58689,98.67378],[3.5865,98.67375],[3.58638,98.67375],[3.58628,98.67374],[3.58611,98.67375],[3.58589,98.67379],[3.58566,98.67387],[3.58562,98.67389],[3.58536,98.67406],[3.58491,98.67432],[3.58416,98.67484],[3.58412,98.67486],[3.58395,98.67497],[3.58387,98.67502],[3.58372,98.67513],[3.58364,98.67518],[3.58354,98.67526],[3.58344,98.67534],[3.58313,98.67554],[3.58289,98.67572],[3.58258,98.67592],[3.58222,98.67614],[3.58187,98.67638],[3.58182,98.67642],[3.58152,98.67647],[3.58142,98.67649],[3.58096,98.67657],[3.58067,98.67663],[3.58065,98.67664],[3.58014,98.67668],[3.57982,98.67672],[3.57869,98.67692],[3.57855,98.67691],[3.57847,98.6769],[3.57796,98.67668],[3.5779,98.67665],[3.57776,98.6766],[3.5775,98.67647],[3.57734,98.67645],[3.57719,98.67641],[3.57699,98.67634],[3.57692,98.6763],[3.57683,98.67619],[3.5766,98.67583],[3.57656,98.67574],[3.57653,98.67563],[3.57617,98.67495],[3.57603,98.67467],[3.5759,98.67435],[3.57578,98.67403],[3.57568,98.67372],[3.57565,98.67362],[3.57552,98.6731],[3.5755,98.67301],[3.57543,98.67269],[3.57537,98.67234],[3.57533,98.67209],[3.57532,98.67205],[3.57532,98.672],[3.57523,98.67121],[3.5752,98.67066],[3.57517,98.67057],[3.57517,98.67043],[3.57515,98.67038],[3.57511,98.67033],[3.57506,98.67028],[3.57501,98.67024],[3.57495,98.6702],[3.5749,98.67018],[3.57483,98.67018],[3.57479,98.6702],[3.57459,98.67032],[3.57445,98.67032],[3.57433,98.67032],[3.57421,98.6703],[3.57409,98.67027],[3.57397,98.6702],[3.57387,98.67012],[3.57375,98.67001],[3.57358,98.6698],[3.57331,98.66947],[3.57321,98.66931],[3.57319,98.66922],[3.57321,98.66864],[3.57322,98.66806],[3.57319,98.66795],[3.57314,98.66782],[3.57295,98.66766],[3.57259,98.66735],[3.57225,98.66705],[3.57165,98.66654],[3.57157,98.66652],[3.5715,98.6665],[3.57119,98.66643],[3.57119,98.66636],[3.57117,98.66584],[3.57118,98.66563],[3.57118,98.66543],[3.57118,98.66464],[3.57118,98.66382],[3.5712,98.6636],[3.57121,98.66354],[3.57123,98.66348],[3.57129,98.66336],[3.5714,98.66321],[3.57159,98.66303],[3.57205,98.66266],[3.57233,98.66242],[3.57244,98.66234],[3.57265,98.66214],[3.57285,98.66192],[3.57228,98.66147],[3.57173,98.661],[3.57166,98.66093],[3.57163,98.6609],[3.57103,98.6604],[3.57086,98.66029],[3.5707,98.66022],[3.5704,98.66013],[3.56997,98.66004],[3.56941,98.65996],[3.56906,98.65997],[3.56897,98.65998],[3.5687,98.66002],[3.56853,98.66008],[3.56841,98.66014],[3.56807,98.66042],[3.56743,98.66091],[3.56734,98.66098],[3.56733,98.66088],[3.56733,98.66077],[3.56733,98.66063],[3.56733,98.66016],[3.56733,98.66008],[3.56734,98.65953],[3.56734,98.659],[3.56734,98.65881],[3.56741,98.65881],[3.56741,98.659],[3.56741,98.6592]]},"V12-V13":{"fromId":"V12","toId":"V13","coords":[[3.56741,98.6592],[3.56743,98.66054],[3.56743,98.66075],[3.56743,98.6608],[3.56743,98.66091],[3.56734,98.66098],[3.56733,98.66088],[3.56733,98.66077],[3.56733,98.66063],[3.56733,98.66016],[3.56724,98.66016],[3.56655,98.66019],[3.56656,98.6601],[3.56656,98.65992],[3.56605,98.65991],[3.56605,98.65984],[3.56605,98.6598],[3.56603,98.65838],[3.56585,98.65838],[3.56516,98.65835],[3.56477,98.65833],[3.56477,98.6575],[3.56414,98.65748],[3.56402,98.65748],[3.56362,98.65747],[3.56311,98.65745],[3.56293,98.65745],[3.56294,98.65762],[3.56188,98.65763],[3.56106,98.65765],[3.56019,98.65766],[3.56018,98.65702],[3.56016,98.65608],[3.56122,98.65605],[3.5615,98.65606],[3.56211,98.65605]]},"V1-V3":{"fromId":"V1","toId":"V3","coords":[[3.62852,98.6695],[3.62835,98.66946],[3.62789,98.6694],[3.62736,98.66934],[3.62702,98.66929],[3.6268,98.66926],[3.6265,98.66921],[3.62598,98.66913],[3.62555,98.6691],[3.62535,98.6691],[3.62498,98.66911],[3.62481,98.66913],[3.62464,98.66915],[3.62448,98.66918],[3.6242,98.66926],[3.62376,98.66943],[3.62353,98.66953],[3.62331,98.66963],[3.62304,98.66975],[3.62234,98.67011],[3.62214,98.6702],[3.62194,98.67031],[3.62098,98.67075],[3.62033,98.67096],[3.62012,98.671],[3.62008,98.67102],[3.62005,98.6709],[3.62,98.67065],[3.61999,98.67037],[3.61999,98.67012],[3.61999,98.67007],[3.62002,98.66992],[3.62005,98.66984],[3.62007,98.6698],[3.62016,98.66968],[3.62039,98.66932],[3.62041,98.66927],[3.62051,98.6691],[3.62051,98.66868],[3.62055,98.6683],[3.62056,98.6682],[3.62058,98.66794],[3.62069,98.66671],[3.62074,98.66589],[3.62078,98.66517],[3.62052,98.66518],[3.62045,98.66518],[3.62014,98.66519],[3.62003,98.66519],[3.6197,98.6652],[3.61947,98.66521],[3.6194,98.66522],[3.619,98.66524],[3.61887,98.66524],[3.61865,98.66525],[3.61833,98.66527],[3.61776,98.6653],[3.61755,98.66531],[3.61749,98.66534],[3.61743,98.66539],[3.61736,98.66534],[3.61733,98.66527],[3.61732,98.6652],[3.61733,98.66472],[3.61733,98.66466],[3.61689,98.66462],[3.61681,98.66462],[3.61687,98.66393],[3.61689,98.66375],[3.6169,98.66353],[3.61691,98.66348],[3.61647,98.66348],[3.61644,98.66347],[3.61638,98.66343],[3.61605,98.66322],[3.61593,98.6632],[3.61582,98.66321],[3.61571,98.66325],[3.61557,98.66328],[3.61539,98.66328],[3.61527,98.66327],[3.61517,98.66325],[3.61508,98.66321],[3.61494,98.66309],[3.61495,98.66246],[3.61496,98.66194],[3.61497,98.6615],[3.61502,98.66022],[3.61502,98.6602]]},"V3-V4":{"fromId":"V3","toId":"V4","coords":[[3.61502,98.6602],[3.61502,98.65933],[3.61505,98.65817],[3.61505,98.65812],[3.61506,98.65801],[3.61467,98.65802],[3.61449,98.658],[3.61414,98.65798],[3.61411,98.65797],[3.61409,98.65795],[3.61407,98.65793],[3.61407,98.6579],[3.61407,98.6573],[3.61323,98.65727],[3.61321,98.65739],[3.6132,98.65742],[3.61316,98.65744],[3.6129,98.65742],[3.61253,98.6574],[3.61237,98.6574],[3.61231,98.6574],[3.61199,98.65739],[3.61181,98.65738],[3.61173,98.65738],[3.61144,98.65737],[3.61113,98.65736],[3.61112,98.65736],[3.61029,98.65733],[3.60971,98.65731],[3.6097,98.65753],[3.6097,98.65763],[3.60969,98.65781],[3.60969,98.65784],[3.60968,98.65811],[3.60968,98.65843],[3.60967,98.65892],[3.60966,98.65924],[3.60966,98.65927],[3.60961,98.65926],[3.60956,98.65923],[3.60954,98.65922],[3.60942,98.65902],[3.60928,98.65884],[3.6092,98.65875],[3.60911,98.65868],[3.60881,98.65841],[3.60854,98.65824],[3.6084,98.65811],[3.60838,98.65806],[3.60836,98.658],[3.60834,98.65783],[3.60834,98.65768],[3.60831,98.65753],[3.60829,98.65744],[3.60824,98.6574],[3.60816,98.65736],[3.60807,98.65736],[3.60788,98.65737],[3.60788,98.65753],[3.60787,98.65772],[3.60785,98.65795],[3.6077,98.65852],[3.60769,98.65857],[3.60758,98.65908],[3.60757,98.65913],[3.60747,98.65912],[3.60761,98.65851],[3.60705,98.65849],[3.60659,98.65847],[3.60657,98.65898],[3.6062,98.65895],[3.60597,98.65893],[3.60577,98.65893],[3.60564,98.65892],[3.60522,98.65893],[3.6051,98.65893],[3.60468,98.65891],[3.60413,98.65888],[3.60411,98.65807],[3.6041,98.6565],[3.6041,98.65564],[3.6041,98.65555],[3.60389,98.6555],[3.60362,98.6554],[3.60306,98.65499]]},"V4-V8":{"fromId":"V4","toId":"V8","coords":[[3.60306,98.65499],[3.60295,98.65491],[3.60263,98.6548],[3.6019,98.65468],[3.60192,98.65422],[3.60193,98.65365],[3.60168,98.65366],[3.6011,98.65363],[3.60077,98.65362],[3.60059,98.65362],[3.60044,98.65361],[3.60002,98.65359],[3.59949,98.65357],[3.5989,98.65355],[3.59839,98.65353],[3.5983,98.65353],[3.59745,98.6535],[3.59703,98.65349],[3.59622,98.65346],[3.59605,98.65346],[3.59535,98.65344],[3.59475,98.65342],[3.59464,98.65341],[3.594,98.65339],[3.59391,98.65339],[3.59349,98.65338],[3.59322,98.65337],[3.59247,98.65334],[3.59185,98.65332],[3.59141,98.65331],[3.59066,98.65329],[3.59033,98.65328],[3.59031,98.65353],[3.5903,98.65403],[3.59028,98.65437],[3.59026,98.65473],[3.59023,98.65513],[3.59023,98.65523],[3.59021,98.65571],[3.59009,98.65806],[3.59009,98.65808],[3.59009,98.65816],[3.59009,98.65825],[3.59011,98.65854],[3.59022,98.6592],[3.59053,98.66035],[3.59075,98.6612],[3.59074,98.66148],[3.59059,98.66147],[3.59031,98.66145],[3.59023,98.66139],[3.59019,98.66139]]},"V12-V8":{"fromId":"V8","toId":"V12","coords":[[3.59019,98.66139],[3.58991,98.66139],[3.58975,98.66139],[3.58947,98.66138],[3.58899,98.66136],[3.58889,98.66138],[3.58847,98.66137],[3.58804,98.66136],[3.58667,98.66131],[3.58621,98.66129],[3.58573,98.66128],[3.5856,98.66127],[3.58524,98.66126],[3.58498,98.66125],[3.58478,98.66125],[3.58471,98.66127],[3.58462,98.66127],[3.58307,98.66121],[3.58172,98.66115],[3.58121,98.66114],[3.58062,98.66111],[3.58,98.66108],[3.57994,98.66108],[3.57928,98.66103],[3.57854,98.66101],[3.578,98.66098],[3.57797,98.66098],[3.57747,98.66097],[3.5774,98.66096],[3.57678,98.66095],[3.57616,98.66092],[3.576,98.66091],[3.57543,98.66089],[3.57442,98.66085],[3.57376,98.66083],[3.57352,98.66082],[3.57245,98.66078],[3.57208,98.66076],[3.57195,98.66079],[3.57187,98.66085],[3.57179,98.66095],[3.57173,98.661],[3.57166,98.66093],[3.57163,98.6609],[3.57103,98.6604],[3.57086,98.66029],[3.5707,98.66022],[3.5704,98.66013],[3.56997,98.66004],[3.56941,98.65996],[3.56906,98.65997],[3.56897,98.65998],[3.5687,98.66002],[3.56853,98.66008],[3.56841,98.66014],[3.56807,98.66042],[3.56743,98.66091],[3.56734,98.66098],[3.56733,98.66088],[3.56733,98.66077],[3.56733,98.66063],[3.56733,98.66016],[3.56733,98.66008],[3.56734,98.65953],[3.56734,98.659],[3.56734,98.65881],[3.56741,98.65881],[3.56741,98.659],[3.56741,98.6592]]},"V2-V8":{"fromId":"V2","toId":"V8","coords":[[3.61047,98.67251],[3.61044,98.67249],[3.61041,98.67248],[3.61032,98.67248],[3.61033,98.67226],[3.61033,98.67215],[3.61032,98.67211],[3.61029,98.67201],[3.61021,98.67175],[3.61029,98.6712],[3.61031,98.67113],[3.61033,98.67109],[3.61035,98.67105],[3.61035,98.67097],[3.61036,98.67082],[3.6103,98.67081],[3.61016,98.67082],[3.60995,98.67081],[3.60965,98.67078],[3.60951,98.67074],[3.60889,98.67051],[3.60932,98.66965],[3.60935,98.66927],[3.60937,98.66885],[3.60939,98.66862],[3.60765,98.66864],[3.60764,98.66898],[3.60763,98.66899],[3.60762,98.669],[3.60761,98.66901],[3.60759,98.66902],[3.60738,98.66903],[3.60689,98.66903],[3.60681,98.66931],[3.6068,98.6694],[3.60676,98.66946],[3.6067,98.66949],[3.60663,98.6695],[3.60657,98.66948],[3.60652,98.66944],[3.60649,98.66939],[3.60633,98.6693],[3.60624,98.66927],[3.60615,98.66924],[3.60589,98.66917],[3.60578,98.66916],[3.60565,98.66916],[3.60559,98.66916],[3.60541,98.66916],[3.60535,98.66916],[3.60506,98.66915],[3.6045,98.66915],[3.60412,98.66914],[3.60385,98.66913],[3.60358,98.66913],[3.60318,98.66912],[3.60313,98.66912],[3.6029,98.66912],[3.60259,98.66912],[3.60237,98.66912],[3.60219,98.66912],[3.60195,98.66912],[3.60188,98.66912],[3.60151,98.66912],[3.60125,98.66911],[3.60107,98.66911],[3.60053,98.66909],[3.59993,98.66907],[3.59979,98.66907],[3.59962,98.66906],[3.59894,98.66904],[3.59878,98.66904],[3.59835,98.66903],[3.59824,98.66902],[3.59794,98.66901],[3.59785,98.66901],[3.59766,98.669],[3.59756,98.669],[3.59739,98.669],[3.5971,98.66899],[3.59703,98.66898],[3.59669,98.66897],[3.59625,98.66896],[3.59621,98.66896],[3.59612,98.66899],[3.59596,98.66899],[3.59538,98.66898],[3.59523,98.66897],[3.59471,98.66896],[3.59418,98.66895],[3.59357,98.66893],[3.59341,98.66889],[3.59318,98.66889],[3.59313,98.66883],[3.5931,98.66879],[3.59307,98.66875],[3.59306,98.66867],[3.59304,98.66857],[3.59304,98.66846],[3.59304,98.66835],[3.59304,98.66826],[3.59303,98.66818],[3.59302,98.66808],[3.593,98.66797],[3.59291,98.66766],[3.59282,98.66739],[3.59253,98.66658],[3.59234,98.66605],[3.59203,98.66522],[3.59192,98.66489],[3.5916,98.66404],[3.59149,98.6637],[3.59128,98.66313],[3.59117,98.66281],[3.59114,98.66273],[3.59106,98.66246],[3.59097,98.66228],[3.59074,98.66148],[3.59059,98.66147],[3.59031,98.66145],[3.59023,98.66139],[3.5902,98.66139]]},"V5-V8":{"fromId":"V8","toId":"V5","coords":[[3.5902,98.66139],[3.58991,98.66139],[3.58975,98.66139],[3.58947,98.66138],[3.58947,98.66145],[3.58938,98.66144],[3.58938,98.66172],[3.58933,98.66327],[3.58931,98.66423],[3.58928,98.66481],[3.58908,98.6648],[3.58905,98.66541],[3.58903,98.66586],[3.58905,98.66618],[3.58919,98.66627],[3.58905,98.66647],[3.58904,98.66648],[3.58903,98.66651],[3.58901,98.66653],[3.58894,98.66669],[3.58881,98.66694],[3.58899,98.66706],[3.5894,98.66737],[3.58962,98.66756],[3.58934,98.668],[3.58916,98.66826],[3.58937,98.66846],[3.58952,98.66862],[3.58964,98.66875],[3.58979,98.66893],[3.59032,98.66954],[3.59042,98.66965],[3.59071,98.67004],[3.59106,98.67055],[3.59123,98.67087],[3.59124,98.67088],[3.59125,98.67096],[3.59125,98.67104],[3.59124,98.67117],[3.59121,98.67128],[3.59118,98.67134],[3.5911,98.67147],[3.59102,98.67151],[3.59066,98.67166],[3.59041,98.6718],[3.59026,98.67194],[3.59008,98.67204],[3.58996,98.67215],[3.58986,98.67229],[3.58977,98.67251],[3.58976,98.67258],[3.58975,98.67263],[3.58968,98.6732],[3.58967,98.67332],[3.58964,98.67368],[3.58964,98.67382],[3.58967,98.67437],[3.58974,98.67475],[3.58976,98.67494],[3.58977,98.67502],[3.58973,98.67511],[3.58973,98.67516],[3.58977,98.67567],[3.58977,98.6757],[3.58986,98.67628],[3.58999,98.6771],[3.59004,98.67739],[3.59006,98.67747],[3.59007,98.6775],[3.59014,98.6777],[3.59064,98.6775],[3.59074,98.67747],[3.59081,98.67744],[3.59098,98.67738],[3.59106,98.67737],[3.59108,98.67737],[3.59109,98.67736],[3.59115,98.67739],[3.59121,98.67742],[3.59138,98.67755],[3.59142,98.67758],[3.59144,98.67762],[3.59152,98.67783],[3.59156,98.67797],[3.59146,98.678],[3.59135,98.67764],[3.59133,98.67761],[3.59131,98.67759],[3.59128,98.67757],[3.59121,98.67753],[3.59119,98.67752]]},"V1-V6":{"fromId":"V1","toId":"V6","coords":[[3.62852,98.6695],[3.62835,98.66946],[3.62789,98.6694],[3.62787,98.66978],[3.62786,98.67068],[3.62786,98.67117],[3.62786,98.67157],[3.62767,98.67162],[3.62737,98.67169],[3.62705,98.67176],[3.62664,98.67186],[3.62652,98.67189],[3.62599,98.67199],[3.62599,98.67202],[3.62599,98.67205],[3.626,98.67209],[3.626,98.67228],[3.62601,98.67233],[3.62601,98.67248],[3.62601,98.6725],[3.62601,98.67283],[3.62601,98.67317],[3.626,98.6737],[3.626,98.67379],[3.626,98.6743],[3.62601,98.67484],[3.62601,98.67513],[3.62601,98.67516],[3.62601,98.67563],[3.62602,98.67589],[3.62602,98.67599],[3.62601,98.67632],[3.62601,98.6765],[3.62601,98.67654],[3.62602,98.67678],[3.62602,98.67696],[3.62602,98.67728],[3.62603,98.67775],[3.62603,98.67805],[3.62602,98.67841],[3.62602,98.67863],[3.62601,98.67889],[3.62602,98.67942],[3.62602,98.67954],[3.62602,98.67993],[3.62602,98.68001],[3.62602,98.68045],[3.62603,98.68058],[3.62603,98.68091],[3.62603,98.681],[3.62598,98.68231],[3.62596,98.68274],[3.62594,98.68314],[3.62593,98.68332],[3.62591,98.68381],[3.62589,98.68414],[3.62589,98.68424],[3.62589,98.68428],[3.62588,98.68446],[3.62588,98.68466],[3.62588,98.68486],[3.62587,98.68499],[3.62587,98.68517],[3.62587,98.68528],[3.62586,98.68542],[3.62585,98.68563],[3.62581,98.68605],[3.62581,98.68619],[3.62581,98.68634],[3.6258,98.68648],[3.62578,98.68681],[3.62576,98.68708],[3.62576,98.68758],[3.62575,98.68764],[3.62572,98.6882],[3.62564,98.68992],[3.62558,98.69125],[3.62556,98.69158],[3.62556,98.69185],[3.62555,98.69204],[3.62555,98.69222],[3.62554,98.69257],[3.62553,98.69279],[3.62551,98.69318],[3.6255,98.69336],[3.6255,98.69337],[3.62549,98.69356],[3.62549,98.6936],[3.62556,98.69356],[3.6256,98.69355],[3.62564,98.69353],[3.62569,98.69353],[3.62579,98.69352],[3.62591,98.69351],[3.62652,98.69349],[3.62651,98.6938]]},"V6-V7":{"fromId":"V6","toId":"V7","coords":[[3.62651,98.6938],[3.6265,98.69389],[3.62646,98.69481],[3.62643,98.69537],[3.6264,98.69602],[3.62639,98.6963],[3.62636,98.69689],[3.62632,98.69794],[3.62631,98.69807],[3.6263,98.69834],[3.62627,98.6989],[3.62687,98.69893],[3.62735,98.69895],[3.62787,98.69897],[3.62826,98.69899],[3.62837,98.69899],[3.62887,98.69901],[3.62884,98.69976],[3.62882,98.70001],[3.62874,98.70173],[3.62874,98.70177],[3.62874,98.70184],[3.62873,98.70209],[3.62872,98.70221],[3.62872,98.70238],[3.62866,98.70352],[3.62866,98.70359],[3.62866,98.70365],[3.62864,98.70404],[3.62858,98.70539],[3.62857,98.70542],[3.62854,98.7061],[3.62853,98.70627],[3.62853,98.70637],[3.62852,98.70656],[3.62851,98.70681],[3.62849,98.70716],[3.62848,98.70731],[3.62848,98.70737],[3.62846,98.70784],[3.62816,98.70783],[3.62761,98.7078],[3.62752,98.7078],[3.62733,98.70779],[3.62689,98.70777],[3.62664,98.70776],[3.62652,98.70775],[3.62632,98.70775],[3.62601,98.70773],[3.62582,98.70772],[3.62559,98.70771],[3.62538,98.7077],[3.62529,98.7077],[3.62513,98.70769],[3.62509,98.70769],[3.62501,98.70768],[3.62492,98.70768],[3.6248,98.70768],[3.62466,98.70767],[3.62461,98.70767],[3.62454,98.70766],[3.6244,98.70766],[3.62412,98.70764],[3.62405,98.70764],[3.62356,98.70762],[3.62318,98.7076],[3.62309,98.7076],[3.62291,98.70759],[3.62287,98.70759],[3.62263,98.70758],[3.62249,98.70757],[3.62219,98.70756],[3.62192,98.70754],[3.62178,98.70754],[3.62162,98.70753],[3.62138,98.70752],[3.62124,98.70751],[3.62111,98.70751],[3.621,98.7075],[3.62086,98.7075],[3.62077,98.70749],[3.62044,98.70748],[3.6204,98.70748],[3.62035,98.70747],[3.62005,98.70744],[3.61998,98.70744],[3.61964,98.70741],[3.61938,98.70741],[3.61916,98.7074],[3.61907,98.70739],[3.6188,98.70737],[3.6186,98.70737],[3.61824,98.70735],[3.61814,98.70734],[3.61771,98.70732],[3.61742,98.70731],[3.61728,98.7073],[3.61702,98.70728],[3.61658,98.70726],[3.61643,98.70725],[3.61626,98.70725],[3.61622,98.70725],[3.61612,98.70724],[3.6155,98.70725],[3.61526,98.70724],[3.61516,98.70727],[3.61509,98.70727],[3.61494,98.70727],[3.61485,98.70727],[3.61462,98.70726],[3.61447,98.70725],[3.61437,98.70724],[3.61428,98.70724],[3.61423,98.70724],[3.61322,98.70719],[3.61194,98.70713],[3.61131,98.7071],[3.60886,98.70699],[3.60868,98.70698],[3.60854,98.70697],[3.60827,98.70696],[3.60741,98.70692],[3.60637,98.70687],[3.60591,98.70685],[3.60545,98.70683],[3.60502,98.70681],[3.60468,98.70679],[3.60413,98.70677],[3.6038,98.70676],[3.60372,98.70675],[3.60341,98.70674],[3.60327,98.70673],[3.60318,98.70673],[3.60273,98.7067],[3.60261,98.7067],[3.6021,98.70668],[3.60164,98.70665],[3.60103,98.70663],[3.6007,98.70661],[3.6005,98.7066],[3.59966,98.70656],[3.59927,98.70655],[3.59916,98.70654],[3.59879,98.70652],[3.59819,98.7065],[3.59799,98.70649],[3.59791,98.70648],[3.59791,98.70639],[3.59799,98.70639],[3.59818,98.7064],[3.59833,98.70641],[3.59849,98.70642],[3.5987,98.70642],[3.5987,98.70629],[3.59863,98.70629],[3.59858,98.7063],[3.59855,98.70629],[3.59852,98.70628],[3.59849,98.70626],[3.59844,98.70624],[3.5984,98.70623],[3.59842,98.70607],[3.59845,98.70578],[3.59845,98.70574],[3.59847,98.70569],[3.59849,98.70567],[3.59852,98.70564],[3.59856,98.70563],[3.59859,98.70561],[3.59863,98.7056],[3.59871,98.70557],[3.59872,98.70521]]},"V11-V7":{"fromId":"V7","toId":"V11","coords":[[3.59872,98.70521],[3.5988,98.70328],[3.59886,98.70125],[3.59821,98.70122],[3.59817,98.70122],[3.59814,98.70122],[3.59816,98.70078],[3.59816,98.7007],[3.59795,98.7007],[3.59683,98.70067],[3.59661,98.70066],[3.59639,98.70063],[3.59605,98.70054],[3.59589,98.70051],[3.59584,98.7005],[3.5957,98.70046],[3.59528,98.70037],[3.59519,98.7001],[3.59512,98.69983],[3.59509,98.69959],[3.59505,98.69939],[3.59499,98.69921],[3.59498,98.69917],[3.59494,98.69909],[3.59482,98.69883],[3.59477,98.69872],[3.5947,98.69861],[3.59459,98.69846],[3.59453,98.69839],[3.59449,98.69835],[3.59436,98.69822],[3.59434,98.6982],[3.59429,98.69814],[3.59428,98.69813],[3.5942,98.69797],[3.59375,98.69688],[3.59356,98.6964],[3.59339,98.69593],[3.59311,98.69524],[3.59303,98.69505],[3.59288,98.69469],[3.59262,98.69409],[3.59211,98.69418],[3.5917,98.69424],[3.59129,98.6943],[3.59114,98.69433],[3.591,98.69435],[3.59063,98.6944],[3.58998,98.6945],[3.58891,98.69465],[3.58849,98.69472],[3.58779,98.69482],[3.58737,98.69489],[3.58728,98.69491],[3.58715,98.69493],[3.58702,98.69496],[3.58681,98.69499],[3.58656,98.69503],[3.58647,98.69505],[3.58627,98.69508],[3.58608,98.69511],[3.58605,98.69488],[3.58599,98.69442],[3.58597,98.69439],[3.58581,98.69396],[3.58563,98.69355],[3.58534,98.69286],[3.58527,98.6927],[3.58503,98.69216],[3.58497,98.69203],[3.58494,98.69194],[3.58491,98.69188],[3.58483,98.69168],[3.5847,98.69136],[3.58461,98.69114],[3.58449,98.69086],[3.58439,98.6906],[3.58431,98.69038],[3.5841,98.68986],[3.5839,98.68937],[3.58368,98.68885],[3.58347,98.68835],[3.58313,98.68757],[3.58311,98.68754],[3.58312,98.68752],[3.58317,98.68748],[3.58324,98.68743],[3.58334,98.68738],[3.58331,98.68734],[3.58312,98.68681],[3.58308,98.6867],[3.58293,98.68625],[3.58265,98.68548],[3.58254,98.68526],[3.58244,98.685],[3.58234,98.68473],[3.5823,98.68465],[3.58229,98.68461],[3.58211,98.68411],[3.58209,98.68406],[3.58193,98.68368],[3.58191,98.68363],[3.58136,98.68384],[3.58129,98.68387],[3.58074,98.68411],[3.5795,98.6846],[3.57771,98.68529],[3.57687,98.68563],[3.57631,98.68582],[3.57622,98.68586],[3.57569,98.68606],[3.57431,98.68657],[3.57463,98.68742]]},"V11-V5":{"fromId":"V5","toId":"V11","coords":[[3.59124,98.67744],[3.59138,98.67755],[3.59142,98.67758],[3.59144,98.67762],[3.59152,98.67783],[3.59156,98.67797],[3.59167,98.67829],[3.5917,98.67836],[3.59176,98.67855],[3.59185,98.67885],[3.59186,98.67897],[3.59182,98.67907],[3.59174,98.67914],[3.59168,98.67916],[3.59161,98.67921],[3.59091,98.67946],[3.5909,98.67946],[3.59049,98.67961],[3.59009,98.67974],[3.59004,98.67975],[3.58993,98.67979],[3.58984,98.67982],[3.58975,98.67983],[3.58967,98.67982],[3.58962,98.6798],[3.58955,98.67974],[3.58949,98.67966],[3.58945,98.67959],[3.58928,98.67927],[3.58927,98.67926],[3.58922,98.67914],[3.58916,98.67903],[3.58902,98.67871],[3.58896,98.67859],[3.58895,98.67856],[3.58882,98.67828],[3.5888,98.67822],[3.58887,98.67819],[3.5891,98.6781],[3.58991,98.67779],[3.58993,98.67778],[3.58995,98.67777],[3.59009,98.67771],[3.59014,98.6777],[3.59064,98.6775],[3.59074,98.67747],[3.59081,98.67744],[3.59098,98.67738],[3.59102,98.67733],[3.59104,98.67731],[3.59107,98.67729],[3.5911,98.67728],[3.59117,98.67725],[3.59145,98.67715],[3.59152,98.67712],[3.59194,98.67696],[3.59221,98.67687],[3.59226,98.67685],[3.59232,98.67685],[3.59239,98.67684],[3.59285,98.67666],[3.59292,98.67663],[3.59302,98.67689],[3.59321,98.67739],[3.59335,98.67779],[3.59352,98.67827],[3.59343,98.67832],[3.5933,98.6784],[3.59322,98.67849],[3.5931,98.6786],[3.59286,98.67886],[3.59228,98.67907],[3.59221,98.6791],[3.59202,98.67916],[3.5918,98.67924],[3.59165,98.6793],[3.59113,98.6795],[3.59056,98.67971],[3.59033,98.6798],[3.59007,98.67988],[3.58986,98.67995],[3.58978,98.67998],[3.5897,98.68003],[3.58965,98.68005],[3.58963,98.68007],[3.58957,98.68011],[3.5895,98.68016],[3.58943,98.6802],[3.58916,98.68033],[3.58881,98.68051],[3.58834,98.68075],[3.58764,98.68104],[3.58727,98.68119],[3.58693,98.68131],[3.58551,98.68186],[3.58547,98.68188],[3.58544,98.68189],[3.58543,98.68191],[3.58541,98.68193],[3.58541,98.68195],[3.58541,98.68197],[3.58542,98.68199],[3.58546,98.68205],[3.58557,98.68223],[3.5857,98.68244],[3.5859,98.68276],[3.58597,98.68287],[3.58604,98.68297],[3.58596,98.68302],[3.58586,98.6831],[3.58535,98.68334],[3.58504,98.68347],[3.5846,98.68362],[3.58456,98.68364],[3.58428,98.68374],[3.58414,98.6838],[3.58369,98.68398],[3.58319,98.68417],[3.58314,98.6842],[3.58279,98.68436],[3.58265,98.68443],[3.58237,98.68461],[3.5823,98.68465],[3.58226,98.68471],[3.58223,98.68473],[3.58218,98.68475],[3.58174,98.68496],[3.58144,98.68509],[3.58111,98.68525],[3.58094,98.68533],[3.58069,98.68544],[3.58046,98.68555],[3.58026,98.68565],[3.57996,98.68579],[3.57978,98.68588],[3.5789,98.68631],[3.57885,98.68633],[3.57873,98.68638],[3.57862,98.68643],[3.57854,98.68648],[3.57805,98.68671],[3.57674,98.68734],[3.57631,98.68754],[3.57625,98.68757],[3.5762,98.68759],[3.57607,98.68766],[3.57583,98.68776],[3.57562,98.68787],[3.57549,98.68794],[3.57532,98.68802],[3.57513,98.68811],[3.57492,98.68821],[3.57434,98.68848],[3.5732,98.68903],[3.57278,98.68923],[3.57267,98.68929],[3.5725,98.68937],[3.57241,98.68941],[3.57242,98.6893],[3.57251,98.68927],[3.57278,98.68914],[3.57315,98.68896],[3.57341,98.68885],[3.57372,98.68869],[3.57401,98.68854],[3.57433,98.6884],[3.57492,98.6881],[3.57473,98.68769],[3.57463,98.68742]]},"V11-V13":{"fromId":"V11","toId":"V13","coords":[[3.57463,98.68741],[3.57431,98.68657],[3.57569,98.68606],[3.57564,98.6858],[3.57564,98.68579],[3.57562,98.68568],[3.5755,98.68504],[3.57547,98.6849],[3.57523,98.68494],[3.57479,98.68504],[3.57469,98.68506],[3.57427,98.68516],[3.57387,98.68527],[3.57371,98.68531],[3.57353,98.68537],[3.57314,98.68548],[3.57283,98.68558],[3.57268,98.68563],[3.57258,98.68566],[3.57248,98.68569],[3.57241,98.68572],[3.5724,98.68561],[3.57239,98.68548],[3.57239,98.68542],[3.57239,98.68538],[3.57237,98.68495],[3.57235,98.68415],[3.57234,98.68382],[3.57233,98.68356],[3.5723,98.68277],[3.5723,98.68273],[3.57228,98.68223],[3.57226,98.68186],[3.57224,98.6817],[3.57226,98.6816],[3.57224,98.68156],[3.57224,98.68152],[3.57219,98.68144],[3.57218,98.68139],[3.57215,98.6811],[3.57216,98.68],[3.57215,98.67793],[3.57215,98.67785],[3.57215,98.6773],[3.57215,98.67687],[3.57216,98.6744],[3.57218,98.674],[3.5722,98.67378],[3.57227,98.6734],[3.57238,98.67291],[3.57244,98.67268],[3.57246,98.67235],[3.57241,98.6723],[3.57238,98.67224],[3.57237,98.67218],[3.57238,98.67211],[3.57241,98.67205],[3.57235,98.67198],[3.57231,98.67198],[3.57224,98.67197],[3.57186,98.67196],[3.57163,98.67193],[3.57156,98.67191],[3.57143,98.67181],[3.57132,98.67172],[3.57125,98.67164],[3.5712,98.67154],[3.57118,98.67117],[3.57118,98.67099],[3.57118,98.67046],[3.57118,98.67043],[3.57118,98.67019],[3.57118,98.66998],[3.57118,98.66979],[3.57118,98.66901],[3.57118,98.66805],[3.57118,98.66793],[3.57119,98.66683],[3.57118,98.66674],[3.57119,98.66643],[3.57119,98.66636],[3.57117,98.66584],[3.57118,98.66563],[3.57118,98.66543],[3.57118,98.66464],[3.57118,98.66382],[3.5712,98.6636],[3.57121,98.66354],[3.57123,98.66348],[3.57129,98.66336],[3.5714,98.66321],[3.57159,98.66303],[3.57205,98.66266],[3.57233,98.66242],[3.57244,98.66234],[3.57265,98.66214],[3.57285,98.66192],[3.57228,98.66147],[3.57173,98.661],[3.57166,98.66093],[3.57163,98.6609],[3.57103,98.6604],[3.57086,98.66029],[3.5707,98.66022],[3.5704,98.66013],[3.56997,98.66004],[3.56941,98.65996],[3.56906,98.65997],[3.56897,98.65998],[3.5687,98.66002],[3.56853,98.66008],[3.56841,98.66014],[3.56807,98.66042],[3.56743,98.66091],[3.56734,98.66098],[3.56733,98.66088],[3.56733,98.66077],[3.56733,98.66063],[3.56733,98.66016],[3.56724,98.66016],[3.56655,98.66019],[3.56656,98.6601],[3.56656,98.65992],[3.56605,98.65991],[3.56605,98.65984],[3.56605,98.6598],[3.56603,98.65838],[3.56585,98.65838],[3.56516,98.65835],[3.56477,98.65833],[3.56477,98.6575],[3.56414,98.65748],[3.56402,98.65748],[3.56362,98.65747],[3.56311,98.65745],[3.56293,98.65745],[3.56294,98.65762],[3.56188,98.65763],[3.56106,98.65765],[3.56019,98.65766],[3.56018,98.65702],[3.56016,98.65608],[3.56122,98.65605],[3.5615,98.65606],[3.56211,98.65605]]},"V10-V3":{"fromId":"V3","toId":"V10","coords":[[3.61502,98.6602],[3.61502,98.65933],[3.61505,98.65817],[3.61505,98.65812],[3.61506,98.65801],[3.61506,98.6577],[3.61507,98.65735],[3.61507,98.65721],[3.61507,98.65706],[3.61508,98.65659],[3.61508,98.65648],[3.61509,98.65639],[3.61509,98.65623],[3.6151,98.65601],[3.61511,98.65565],[3.61511,98.65561],[3.61512,98.65549],[3.61514,98.65526],[3.61514,98.65518],[3.61516,98.65494],[3.61516,98.65488],[3.61516,98.65474],[3.61516,98.65471],[3.61516,98.65445],[3.61517,98.65429],[3.61518,98.65397],[3.61519,98.65385],[3.61519,98.65371],[3.6152,98.65344],[3.6152,98.65323],[3.6152,98.65265],[3.6152,98.65264],[3.61521,98.65243],[3.61522,98.65186],[3.61521,98.65159],[3.61522,98.65158],[3.61523,98.65158],[3.61527,98.65156],[3.61526,98.65149],[3.61528,98.6508],[3.61529,98.65052],[3.61529,98.6503],[3.6153,98.64998],[3.61531,98.64942],[3.61532,98.64896],[3.61532,98.64883],[3.61533,98.64862],[3.61534,98.64817],[3.61535,98.64796],[3.61536,98.64743],[3.61537,98.64722],[3.61537,98.6471],[3.61537,98.64701],[3.61538,98.64673],[3.61538,98.64665],[3.61539,98.64644],[3.6154,98.64615],[3.6154,98.64603],[3.61541,98.64574],[3.61544,98.64531],[3.61541,98.64523],[3.61542,98.645],[3.61543,98.64476],[3.61544,98.64407],[3.61544,98.64393],[3.61544,98.64343],[3.61546,98.64293],[3.61548,98.64224],[3.61558,98.63868],[3.61563,98.63675],[3.61574,98.63326],[3.61576,98.63289],[3.61576,98.63278],[3.61577,98.63264],[3.61577,98.63238],[3.61578,98.63196],[3.61579,98.63158],[3.61583,98.63113],[3.61585,98.63089],[3.61584,98.63062],[3.61582,98.63048],[3.61571,98.62996],[3.6156,98.6297],[3.61549,98.62946],[3.61537,98.62929],[3.61515,98.629],[3.61509,98.62895],[3.61497,98.62882],[3.61484,98.62869],[3.61463,98.62853],[3.61444,98.62841],[3.61435,98.62837],[3.61388,98.62816],[3.61331,98.6279],[3.61309,98.62783],[3.61269,98.62773],[3.6124,98.62769],[3.61208,98.62766],[3.61171,98.62763],[3.61132,98.62763],[3.61058,98.62768],[3.60995,98.62771],[3.60954,98.62773],[3.60906,98.62772],[3.60869,98.62773],[3.60844,98.62776],[3.60805,98.62784],[3.60771,98.62795],[3.60733,98.62807],[3.60703,98.62814],[3.60674,98.62815],[3.6061,98.62813],[3.60519,98.6281],[3.60519,98.62797],[3.60519,98.6274],[3.60521,98.62714],[3.60521,98.62705],[3.60521,98.627],[3.60525,98.6267],[3.60526,98.62657],[3.60527,98.62638],[3.60528,98.62619],[3.6053,98.6259],[3.60531,98.62572],[3.60533,98.62547],[3.60533,98.62543],[3.60534,98.62533],[3.60537,98.62509],[3.60543,98.62435],[3.60544,98.62414],[3.60547,98.6236],[3.60552,98.62308],[3.60553,98.62292],[3.60553,98.62285],[3.60556,98.62262],[3.60559,98.62219],[3.60564,98.62164],[3.60567,98.62139],[3.60567,98.62133],[3.60568,98.62122],[3.60569,98.62106],[3.60572,98.62069],[3.60575,98.62045],[3.60577,98.62032],[3.60579,98.62004],[3.6058,98.61996],[3.60581,98.61978],[3.60582,98.61956],[3.60583,98.61944],[3.60583,98.61936],[3.60586,98.61906],[3.60586,98.61902],[3.60586,98.61893],[3.60588,98.61873],[3.6059,98.61854],[3.60593,98.61832],[3.60594,98.61817],[3.60599,98.61767],[3.60601,98.61739],[3.60604,98.61705],[3.6052,98.61702]]},"V10-V9":{"fromId":"V10","toId":"V9","coords":[[3.6052,98.61702],[3.6052,98.61702],[3.6051,98.61702],[3.60501,98.61702],[3.60453,98.617],[3.60435,98.61699],[3.60362,98.61696],[3.6036,98.61696],[3.6036,98.61697],[3.60359,98.61697],[3.60359,98.61698],[3.60356,98.61754],[3.60356,98.61761],[3.60348,98.61761],[3.60342,98.61761],[3.60339,98.61761],[3.60273,98.61759],[3.60251,98.61758],[3.60245,98.61758],[3.60218,98.61757],[3.60197,98.61755],[3.60138,98.61754],[3.60101,98.61753],[3.60064,98.61753],[3.60021,98.61752],[3.59986,98.61751],[3.59901,98.6175],[3.59821,98.61751],[3.59741,98.6175],[3.59741,98.61811],[3.59686,98.6181],[3.59685,98.6181],[3.59684,98.61812],[3.59682,98.61816],[3.59681,98.61823],[3.59677,98.61832],[3.59659,98.61881],[3.59657,98.61883],[3.59656,98.61884],[3.59653,98.61885],[3.5965,98.61885],[3.59609,98.61869],[3.59596,98.619],[3.59564,98.61888],[3.59554,98.61916],[3.5954,98.61957],[3.59529,98.61984],[3.59511,98.62031],[3.59497,98.62067],[3.59493,98.62076],[3.59483,98.62107],[3.59405,98.62098],[3.59357,98.62092],[3.59352,98.62103],[3.59336,98.62143],[3.59333,98.62153],[3.59316,98.62193],[3.59296,98.62243],[3.59271,98.62233],[3.59264,98.6223],[3.59255,98.62228],[3.59246,98.62225],[3.59223,98.62219],[3.59204,98.62214],[3.59175,98.62207],[3.59151,98.62201],[3.59131,98.62197],[3.59129,98.62196],[3.59127,98.62197],[3.59125,98.62198],[3.59124,98.622],[3.59121,98.62209],[3.59118,98.62237],[3.5912,98.62238],[3.59121,98.62238],[3.59123,98.62239],[3.59124,98.62241],[3.59127,98.62243],[3.59128,98.62244],[3.59128,98.62245],[3.59128,98.62246],[3.59127,98.62251],[3.59126,98.62252],[3.59127,98.62254],[3.59128,98.62256],[3.5913,98.62257],[3.59143,98.6226],[3.59153,98.62263],[3.59154,98.62265],[3.59155,98.62267],[3.59155,98.62269],[3.59154,98.62272],[3.59148,98.62296],[3.59145,98.6231],[3.59146,98.62313],[3.59147,98.62315],[3.59164,98.62333],[3.59149,98.62331],[3.59124,98.62327],[3.59122,98.62326],[3.59118,98.62328],[3.59117,98.62329],[3.59116,98.62332],[3.59113,98.62369],[3.59112,98.6237],[3.59111,98.6237],[3.59085,98.62366],[3.59059,98.62364],[3.59057,98.62397],[3.59051,98.62459],[3.59167,98.62464],[3.5916,98.62501],[3.5916,98.62508],[3.59159,98.62515],[3.59159,98.62525],[3.59157,98.62558],[3.59156,98.62583],[3.59155,98.62596],[3.59155,98.62607],[3.59154,98.62624],[3.59154,98.62627],[3.59151,98.62675],[3.59152,98.62685],[3.5915,98.62714],[3.5915,98.62723],[3.59148,98.62756],[3.59144,98.6277],[3.59143,98.62777],[3.5914,98.62824],[3.59137,98.62862],[3.59135,98.62895],[3.59133,98.62912],[3.59132,98.62937],[3.59138,98.62997],[3.59137,98.63003],[3.59133,98.63069],[3.59133,98.6308],[3.59132,98.63092],[3.59131,98.63115],[3.59122,98.63115],[3.5902,98.63115],[3.58966,98.63111],[3.58953,98.63112],[3.5894,98.63113],[3.58921,98.63116],[3.58898,98.63119],[3.58883,98.63119],[3.58862,98.63118],[3.58809,98.63112],[3.58813,98.63021],[3.58815,98.62942],[3.58815,98.62925],[3.58819,98.62853],[3.5882,98.62832],[3.58822,98.62799],[3.58824,98.62761],[3.58873,98.62763]]},"V8-V9":{"fromId":"V8","toId":"V9","coords":[[3.5902,98.66139],[3.58991,98.66139],[3.58985,98.66111],[3.58976,98.66078],[3.58963,98.66023],[3.58948,98.65963],[3.58933,98.65891],[3.58922,98.65828],[3.58958,98.65826],[3.58976,98.65825],[3.58998,98.65826],[3.58998,98.65813],[3.58998,98.65809],[3.58998,98.65806],[3.59002,98.65693],[3.59005,98.6563],[3.59006,98.65614],[3.59008,98.6557],[3.59009,98.65542],[3.59011,98.65501],[3.59015,98.65436],[3.59019,98.65327],[3.59025,98.65212],[3.59027,98.65179],[3.59027,98.6515],[3.59027,98.65113],[3.59027,98.65109],[3.59028,98.65071],[3.59031,98.64975],[3.59032,98.6495],[3.59034,98.64915],[3.59039,98.64845],[3.59041,98.64821],[3.5905,98.64741],[3.59055,98.64673],[3.59056,98.64659],[3.59057,98.64646],[3.59057,98.64644],[3.59059,98.646],[3.5906,98.64552],[3.59061,98.64541],[3.59067,98.64449],[3.5907,98.64388],[3.59071,98.64376],[3.59073,98.64341],[3.59076,98.64269],[3.59079,98.64216],[3.5908,98.64182],[3.59081,98.64162],[3.59084,98.64108],[3.59084,98.64101],[3.59088,98.64015],[3.59089,98.63995],[3.59097,98.63831],[3.59099,98.63794],[3.59103,98.63707],[3.59105,98.63676],[3.59107,98.63625],[3.5911,98.63563],[3.5911,98.63555],[3.59111,98.63546],[3.59113,98.63501],[3.59113,98.63493],[3.59115,98.63466],[3.59115,98.63452],[3.59118,98.63397],[3.5912,98.63346],[3.59121,98.63335],[3.59122,98.63311],[3.59123,98.63297],[3.59124,98.63279],[3.59125,98.63244],[3.59128,98.6318],[3.59128,98.63176],[3.59129,98.63161],[3.59129,98.63144],[3.59131,98.63115],[3.59132,98.63092],[3.59133,98.6308],[3.59133,98.63069],[3.59137,98.63003],[3.59138,98.62997],[3.59132,98.62937],[3.59133,98.62912],[3.59135,98.62895],[3.59137,98.62862],[3.5914,98.62824],[3.59143,98.62777],[3.59144,98.6277],[3.59145,98.62752],[3.59143,98.62744],[3.59139,98.62737],[3.59134,98.62732],[3.59125,98.62728],[3.59104,98.62721],[3.5907,98.6272],[3.5904,98.62719],[3.58929,98.62714],[3.58928,98.62726]]},"V13-V9":{"fromId":"V9","toId":"V13","coords":[[3.58928,98.62726],[3.58929,98.62714],[3.58827,98.6271],[3.58824,98.62761],[3.58822,98.62799],[3.5882,98.62832],[3.58819,98.62853],[3.58815,98.62925],[3.58815,98.62942],[3.58813,98.63021],[3.58809,98.63112],[3.58806,98.63165],[3.58806,98.63179],[3.58805,98.63201],[3.58804,98.63213],[3.58803,98.63231],[3.58801,98.63268],[3.588,98.63274],[3.588,98.63289],[3.58798,98.63329],[3.58797,98.63389],[3.58797,98.63406],[3.58795,98.63433],[3.58795,98.63453],[3.58792,98.63485],[3.58792,98.63501],[3.58791,98.63513],[3.5879,98.63534],[3.5879,98.63547],[3.5879,98.63562],[3.58789,98.63573],[3.58789,98.63581],[3.58788,98.63617],[3.58788,98.6363],[3.58786,98.63653],[3.58785,98.63678],[3.58783,98.63699],[3.58782,98.63717],[3.58782,98.63721],[3.58779,98.63759],[3.58779,98.63768],[3.58777,98.63801],[3.58774,98.6388],[3.58774,98.63892],[3.58773,98.63902],[3.58773,98.63924],[3.58772,98.63945],[3.5877,98.63984],[3.5877,98.64004],[3.58768,98.64032],[3.58768,98.64037],[3.58767,98.64049],[3.58767,98.64063],[3.58765,98.64088],[3.58764,98.64103],[3.58764,98.64113],[3.58763,98.6413],[3.5876,98.64171],[3.58755,98.64229],[3.58751,98.64237],[3.58641,98.64183],[3.58594,98.64159],[3.58584,98.64154],[3.58577,98.64151],[3.58535,98.6414],[3.58525,98.64139],[3.58507,98.64136],[3.58475,98.64133],[3.58468,98.64132],[3.58449,98.64135],[3.58447,98.64136],[3.5844,98.64141],[3.58425,98.64154],[3.58403,98.64194],[3.58363,98.64261],[3.58363,98.64262],[3.5835,98.64282],[3.58326,98.64316],[3.58313,98.64328],[3.583,98.64333],[3.58296,98.64335],[3.58281,98.64337],[3.58249,98.64335],[3.58159,98.64328],[3.58119,98.64327],[3.58104,98.64326],[3.58096,98.64325],[3.58079,98.64325],[3.58027,98.64321],[3.57966,98.64318],[3.57955,98.64317],[3.57897,98.64315],[3.57846,98.6431],[3.57741,98.64303],[3.57686,98.64299],[3.57623,98.64297],[3.57492,98.6429],[3.57444,98.64286],[3.57398,98.64283],[3.5731,98.64279],[3.57243,98.64276],[3.57183,98.64272],[3.57124,98.64269],[3.57077,98.64265],[3.57012,98.64262],[3.56997,98.64261],[3.56925,98.64257],[3.56823,98.64252],[3.56814,98.6425],[3.5681,98.64248],[3.56793,98.64251],[3.56787,98.64253],[3.56775,98.64258],[3.56765,98.64266],[3.56763,98.64307],[3.56761,98.64374],[3.56761,98.644],[3.56759,98.64464],[3.56757,98.64606],[3.56756,98.64668],[3.56755,98.64716],[3.56754,98.6476],[3.56753,98.64849],[3.56753,98.64852],[3.56753,98.64857],[3.56753,98.64944],[3.56752,98.64968],[3.56751,98.6508],[3.56751,98.65121],[3.56751,98.65143],[3.5675,98.65233],[3.5675,98.65235],[3.56749,98.65243],[3.56749,98.65282],[3.56747,98.65324],[3.56745,98.65486],[3.56745,98.6558],[3.56745,98.65592],[3.56745,98.65628],[3.56745,98.65636],[3.56744,98.65755],[3.56742,98.6585],[3.56741,98.65881],[3.56741,98.659],[3.56743,98.66054],[3.56743,98.66075],[3.56743,98.6608],[3.56743,98.66091],[3.56734,98.66098],[3.56733,98.66088],[3.56733,98.66077],[3.56733,98.66063],[3.56733,98.66016],[3.56724,98.66016],[3.56655,98.66019],[3.56656,98.6601],[3.56656,98.65992],[3.56605,98.65991],[3.56605,98.65984],[3.56605,98.6598],[3.56603,98.65838],[3.56585,98.65838],[3.56516,98.65835],[3.56477,98.65833],[3.56477,98.6575],[3.56414,98.65748],[3.56402,98.65748],[3.56362,98.65747],[3.56311,98.65745],[3.56293,98.65745],[3.56294,98.65762],[3.56188,98.65763],[3.56106,98.65765],[3.56019,98.65766],[3.56018,98.65702],[3.56016,98.65608],[3.56122,98.65605],[3.5615,98.65606],[3.56211,98.65605]]}};
+
+    const GEOM_STORAGE_KEY = 'grafmaps_medan_moto_geom_v3';
+    const edgeRoadGeometryCache = (() => {
+      const merged = JSON.parse(JSON.stringify(DEFAULT_MEDAN_MOTO_GEOMETRIES));
+      try {
+        const saved = localStorage.getItem(GEOM_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          Object.entries(parsed).forEach(([k, val]) => {
+            if (val && Array.isArray(val.coords) && val.coords.length > 2) {
+              merged[k] = val;
+            }
+          });
+        }
+      } catch (e) {}
+      return merged;
+    })();
+
+    function saveGeometryCache() {
+      try {
+        localStorage.setItem(GEOM_STORAGE_KEY, JSON.stringify(edgeRoadGeometryCache));
+      } catch (e) {}
+    }
+
+    const baseGraphLayer = L.layerGroup().addTo(map);
+    const activePathsLayer = L.layerGroup().addTo(map);
+    const weightLabelsLayer = L.layerGroup().addTo(map);
+    const nodesLayer = L.layerGroup().addTo(map);
+
+    /********************************************************************
+     * 3. HELPER GRAF & ALGORITMA DIJKSTRA
+     ********************************************************************/
+    function getNode(id) {
+      return nodes.find(n => n.id === id);
+    }
+
+    function getEdge(u, v) {
+      return edges.find(e => (e.from === u && e.to === v) || (e.from === v && e.to === u));
+    }
+
+    function edgeKey(u, v) {
+      return [u, v].sort().join('-');
+    }
+
+    function computePathDetails(nodeList) {
+      let totalWeight = 0;
+      const steps = [];
+      for (let i = 0; i < nodeList.length - 1; i++) {
+        const u = nodeList[i];
+        const v = nodeList[i + 1];
+        const edge = getEdge(u, v);
+        const w = edge ? edge.weight : haversineKm(getNode(u), getNode(v));
+        const roadName = edge ? edge.road : `Ruas ${u} → ${v}`;
+        totalWeight += w;
+        steps.push({ from: u, to: v, weight: Number(w.toFixed(2)), road: roadName });
+      }
+      return {
+        totalWeight: Number(totalWeight.toFixed(2)),
+        steps
+      };
+    }
+
+    function haversineKm(n1, n2) {
+      const R = 6371;
+      const dLat = (n2.lat - n1.lat) * Math.PI / 180;
+      const dLng = (n2.lng - n1.lng) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(n1.lat * Math.PI / 180) * Math.cos(n2.lat * Math.PI / 180) *
+                Math.sin(dLng / 2) ** 2;
+      return Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.25).toFixed(2));
+    }
+
+    function runDijkstra(startId = 'V1', targetId = 'V13', blockedNodes = null, blockedEdges = null) {
+      const dist = {};
+      const prev = {};
+      const unvisited = new Set();
+
+      nodes.forEach(n => {
+        if (blockedNodes && blockedNodes.has(n.id) && n.id !== startId && n.id !== targetId) return;
+        dist[n.id] = Infinity;
+        prev[n.id] = null;
+        unvisited.add(n.id);
+      });
+      if (!unvisited.has(startId) || !unvisited.has(targetId)) {
+        return { path: [], distance: Infinity };
+      }
+      dist[startId] = 0;
+
+      while (unvisited.size > 0) {
+        let u = null;
+        unvisited.forEach(nodeId => {
+          if (u === null || dist[nodeId] < dist[u]) u = nodeId;
+        });
+
+        if (u === null || dist[u] === Infinity || u === targetId) break;
+        unvisited.delete(u);
+
+        edges.forEach(e => {
+          if (blockedEdges && blockedEdges.has(edgeKey(e.from, e.to))) return;
+          let neighbor = null;
+          if (e.from === u && unvisited.has(e.to)) neighbor = e.to;
+          else if (e.to === u && unvisited.has(e.from)) neighbor = e.from;
+
+          if (neighbor) {
+            const alt = dist[u] + e.weight;
+            if (alt < dist[neighbor]) {
+              dist[neighbor] = alt;
+              prev[neighbor] = u;
+            }
+          }
+        });
+      }
+
+      if (!startId || !targetId || dist[targetId] === undefined || !isFinite(dist[targetId])) {
+        return { path: [], distance: Infinity };
+      }
+      const path = [];
+      let curr = targetId;
+      while (curr) {
+        path.unshift(curr);
+        curr = prev[curr];
+      }
+      return { path, distance: Number(dist[targetId].toFixed(2)) };
+    }
+
+    function findKShortestPathsYens(startId, endId, k = 5) {
+      const first = runDijkstra(startId, endId);
+      if (!first.path || first.path.length < 2) return [];
+      const A = [first];
+      const B = [];
+      const seenB = new Set();
+
+      for (let i = 1; i < k; i++) {
+        const prevPath = A[i - 1].path;
+        for (let j = 0; j < prevPath.length - 1; j++) {
+          const spurNode = prevPath[j];
+          const rootPath = prevPath.slice(0, j + 1);
+          const blockedEdges = new Set();
+          const blockedNodes = new Set(rootPath.slice(0, -1));
+
+          A.forEach(p => {
+            if (p.path.length > j && p.path.slice(0, j + 1).every((id, idx) => id === rootPath[idx])) {
+              blockedEdges.add(edgeKey(p.path[j], p.path[j + 1]));
+            }
+          });
+
+          const spurRes = runDijkstra(spurNode, endId, blockedNodes, blockedEdges);
+          if (spurRes.path && spurRes.path.length >= 2) {
+            const totalPath = [...rootPath.slice(0, -1), ...spurRes.path];
+            const sig = totalPath.join('->');
+            if (!seenB.has(sig) && !A.some(a => a.path.join('->') === sig)) {
+              seenB.add(sig);
+              const totalDist = computePathDetails(totalPath).totalWeight;
+              B.push({ path: totalPath, distance: totalDist });
+            }
+          }
+        }
+        if (B.length === 0) break;
+        B.sort((a, b) => a.distance - b.distance);
+        A.push(B.shift());
+      }
+      return A;
+    }
+
+    /********************************************************************
+     * 4. MOTORCYCLE / KERETA ROAD GEOMETRY FETCHER (QUEUE + FALLBACK)
+     ********************************************************************/
+    // Antrean request berurutan untuk BRouter agar tidak pernah kena rate-limit 403 saat tarik simpul
+    let brouterQueuePromise = Promise.resolve();
+    function enqueueRoutingFetch(fn) {
+      brouterQueuePromise = brouterQueuePromise.then(fn, fn);
+      return brouterQueuePromise;
+    }
+
+    // Sintesis jalur jalan kota Medan (mengikuti grid jalan perkotaan) jika semua server offline
+    function buildUrbanGridPath(n1, n2) {
+      const dLat = n2.lat - n1.lat;
+      const dLng = n2.lng - n1.lng;
+      const midLat = Number((n1.lat + dLat * 0.52).toFixed(5));
+      const midLng = Number((n1.lng + dLng * 0.48).toFixed(5));
+      return [
+        [n1.lat, n1.lng],
+        [midLat, n1.lng],
+        [midLat, midLng],
+        [n2.lat, midLng],
+        [n2.lat, n2.lng]
+      ];
+    }
+
+    async function fetchEdgeRoadGeometry(edge, updateWeightFromRoute = false) {
+      const key = edgeKey(edge.from, edge.to);
+      if (edgeRoadGeometryCache[key] && edgeRoadGeometryCache[key].coords.length > 2 && !updateWeightFromRoute) {
+        return edgeRoadGeometryCache[key];
+      }
+
+      const n1 = getNode(edge.from);
+      const n2 = getNode(edge.to);
+      if (!n1 || !n2) return null;
+
+      const seq = (edgeFetchSeq[key] = (edgeFetchSeq[key] || 0) + 1);
+
+      return enqueueRoutingFetch(async () => {
+        if (edgeFetchSeq[key] !== seq || !getEdge(edge.from, edge.to)) {
+          return edgeRoadGeometryCache[key] || null;
+        }
+        try {
+          const url = `https://brouter.de/brouter?lonlats=${n1.lng},${n1.lat}|${n2.lng},${n2.lat}&profile=moped&alternativeidx=0&format=geojson`;
+          const res = await fetch(url);
+          if (edgeFetchSeq[key] !== seq || !getEdge(edge.from, edge.to)) {
+            return edgeRoadGeometryCache[key] || null;
+          }
+          if (res.ok) {
+            const data = await res.json();
+            if (edgeFetchSeq[key] !== seq || !getEdge(edge.from, edge.to)) {
+              return edgeRoadGeometryCache[key] || null;
+            }
+            const feat = data.features && data.features[0];
+            if (feat && feat.geometry && feat.geometry.coordinates && feat.geometry.coordinates.length >= 2) {
+              const coords = feat.geometry.coordinates.map(c => [Number(c[1].toFixed(5)), Number(c[0].toFixed(5))]);
+              const trackLenMeters = Number(feat.properties?.['track-length'] || 0);
+              if (updateWeightFromRoute && trackLenMeters > 0) {
+                edge.weight = Number((trackLenMeters / 1000).toFixed(2));
+              }
+              edgeRoadGeometryCache[key] = {
+                fromId: edge.from,
+                toId: edge.to,
+                coords
+              };
+              saveGeometryCache();
+              await new Promise(r => setTimeout(r, 220));
+              return edgeRoadGeometryCache[key];
+            }
+          }
+        } catch (err) {
+          // Lanjut ke fallback grid jalan
+        }
+
+        if (edgeFetchSeq[key] !== seq || !getEdge(edge.from, edge.to)) {
+          return edgeRoadGeometryCache[key] || null;
+        }
+
+        // Jika server sedang sibuk, pertahankan geometri sebelumnya atau gunakan grid jalan kota
+        const fallbackCoords = edgeRoadGeometryCache[key]?.coords?.length > 2
+          ? edgeRoadGeometryCache[key].coords
+          : buildUrbanGridPath(n1, n2);
+
+        edgeRoadGeometryCache[key] = {
+          fromId: edge.from,
+          toId: edge.to,
+          coords: fallbackCoords
+        };
+        return edgeRoadGeometryCache[key];
+      });
+    }
+
+    async function preloadAllEdgeGeometries() {
+      const uncached = edges.filter(e => {
+        const c = edgeRoadGeometryCache[edgeKey(e.from, e.to)];
+        return !c || !c.coords || c.coords.length <= 2;
+      });
+      for (const e of uncached) {
+        await fetchEdgeRoadGeometry(e);
+        renderMapGraph();
+      }
+      renderMapGraph();
+    }
+
+    function getEdgeCoords(u, v) {
+      const n1 = getNode(u);
+      const n2 = getNode(v);
+      if (geometryMode === 'straight') {
+        return [[n1.lat, n1.lng], [n2.lat, n2.lng]];
+      }
+      const key = edgeKey(u, v);
+      const cached = edgeRoadGeometryCache[key];
+      if (!cached) return [[n1.lat, n1.lng], [n2.lat, n2.lng]];
+      if (cached.fromId === u) return cached.coords;
+      return [...cached.coords].reverse();
+    }
+
+    /********************************************************************
+     * 5. RENDER PETA
+     ********************************************************************/
+    function isEdgeInPath(edge, pathNodes) {
+      for (let i = 0; i < pathNodes.length - 1; i++) {
+        const u = pathNodes[i];
+        const v = pathNodes[i + 1];
+        if ((edge.from === u && edge.to === v) || (edge.from === v && edge.to === u)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function renderMapGraph() {
+      if (isDraggingNode) {
+        pendingRenderAfterDrag = true;
+        return;
+      }
+      baseGraphLayer.clearLayers();
+      activePathsLayer.clearLayers();
+      weightLabelsLayer.clearLayers();
+      nodesLayer.clearLayers();
+
+      const isSingleFocus = activePathId !== 'ALL';
+      const focusedPath = isSingleFocus ? predefinedPaths.find(p => p.id === activePathId) : null;
+
+      const activeNodeSet = new Set();
+      if (!isSingleFocus) {
+        nodes.forEach(n => activeNodeSet.add(n.id));
+      } else if (focusedPath) {
+        focusedPath.nodes.forEach(id => activeNodeSet.add(id));
+      }
+
+      edges.forEach(e => {
+        const edgeBelongsToFocused = !isSingleFocus || (focusedPath && isEdgeInPath(e, focusedPath.nodes));
+
+        // Jika satu path sedang dipilih, sembunyikan edge dan atribut bobot milik path lain
+        if (isSingleFocus && !edgeBelongsToFocused) {
+          return;
+        }
+
+        const coords = getEdgeCoords(e.from, e.to);
+        const edgePoly = L.polyline(coords, {
+          color: '#475569',
+          weight: 5,
+          opacity: 0.55,
+          dashArray: geometryMode === 'straight' ? '5, 6' : null
+        }).bindPopup(`
+          <div style="font-family:'Atkinson Hyperlegible',sans-serif;color:#0f172a;line-height:1.45;font-size:13px;">
+            <strong>Sisi (${e.from} ↔ ${e.to})</strong><br/>
+            Ruas: ${e.road}<br/>
+            Bobot Jarak: <strong>${e.weight} km</strong><br/>
+            <span style="font-size:11.5px;color:#475569;">Tip: Klik kanan garis sisi untuk buat vertex baru</span>
+          </div>
+        `).addTo(baseGraphLayer);
+
+        // Klik kanan pada sebuah sisi akan membelah sisi tersebut & membuat vertex baru
+        edgePoly.on('contextmenu', async (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          await splitEdgeWithNewVertex(e, ev.latlng);
+        });
+
+        if (showWeights && edgeBelongsToFocused) {
+          const midIdx = Math.floor(coords.length / 2);
+          const midLatLng = coords[midIdx];
+          const labelIcon = L.divIcon({
+            className: '',
+            html: `<span class="edge-weight-label">${e.weight} km</span>`,
+            iconSize: [52, 18],
+            iconAnchor: [26, 9]
+          });
+          L.marker(midLatLng, { icon: labelIcon, interactive: false }).addTo(weightLabelsLayer);
+        }
+      });
+
+      // 1. Jika sedang fokus 1 path, gambar terlebih dahulu path lainnya dengan warna redup yang tetap jelas terlihat (tanpa atribut/label)
+      if (isSingleFocus) {
+        predefinedPaths
+          .filter(p => p.id !== activePathId)
+          .forEach(p => {
+            const dimCoords = [];
+            for (let i = 0; i < p.nodes.length - 1; i++) {
+              dimCoords.push(...getEdgeCoords(p.nodes[i], p.nodes[i + 1]));
+            }
+            L.polyline(dimCoords, {
+              color: p.color,
+              weight: 4,
+              opacity: 0.48,
+              interactive: false
+            }).addTo(baseGraphLayer);
+          });
+      }
+
+      // 2. Gambar path utama yang sedang aktif / seluruh path jika mode ALL
+      const pathsToRender = !isSingleFocus
+        ? predefinedPaths
+        : predefinedPaths.filter(p => p.id === activePathId);
+
+      pathsToRender.forEach(p => {
+        if (isSingleFocus) {
+          const fullCoords = [];
+          for (let i = 0; i < p.nodes.length - 1; i++) {
+            fullCoords.push(...getEdgeCoords(p.nodes[i], p.nodes[i + 1]));
+          }
+          L.polyline(fullCoords, {
+            color: p.color,
+            weight: 11,
+            opacity: 0.26,
+            interactive: false
+          }).addTo(activePathsLayer);
+        }
+
+        const details = computePathDetails(p.nodes);
+        for (let i = 0; i < p.nodes.length - 1; i++) {
+          const u = p.nodes[i];
+          const v = p.nodes[i + 1];
+          const segCoords = getEdgeCoords(u, v);
+          const segEdge = getEdge(u, v);
+
+          const segPoly = L.polyline(segCoords, {
+            color: p.color,
+            weight: isSingleFocus ? 6 : 4.5,
+            opacity: isSingleFocus ? 1 : 0.88
+          }).addTo(activePathsLayer);
+
+          segPoly.bindPopup(`
+            <div style="font-family:'Atkinson Hyperlegible',sans-serif;color:#0f172a;min-width:200px;line-height:1.45;">
+              <strong style="color:#0f172a;font-size:14px;">${p.name}</strong><br/>
+              <span style="font-size:13px;">Alur: <b>${p.nodes.join(' → ')}</b></span><br/>
+              <span style="font-size:13px;">Total Jarak: <b>${details.totalWeight} km</b></span><br/>
+              <span style="font-size:11.5px;color:#475569;">Klik kanan pada sisi (${u} ↔ ${v}) untuk tambah vertex baru</span>
+            </div>
+          `);
+
+          segPoly.on('contextmenu', async (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            if (segEdge) {
+              await splitEdgeWithNewVertex(segEdge, ev.latlng);
+            }
+          });
+        }
+      });
+
+      if (showNodes) {
+        nodes.forEach(n => {
+          // Saat fokus 1 path, hanya tampilkan simpul milik path terpilih
+          if (isSingleFocus && !activeNodeSet.has(n.id)) {
+            return;
+          }
+
+          let extraClass = '';
+          if (n.role === 'start') extraClass = 'node-start';
+          else if (n.role === 'end') extraClass = 'node-end';
+          else if (isSingleFocus && activeNodeSet.has(n.id)) extraClass = 'node-active';
+          if (selectedVertexId === n.id) extraClass += ' node-selected';
+
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="graph-node-marker ${extraClass}">${n.id}</div>`,
+            iconSize: n.role === 'mid' ? [30, 30] : [36, 36],
+            iconAnchor: n.role === 'mid' ? [15, 15] : [18, 18]
+          });
+
+          const marker = L.marker([n.lat, n.lng], {
+            icon,
+            draggable: true
+          })
+            .bindTooltip(`${n.id}: ${n.name} (Klik lalu tekan Delete untuk hapus · Geser untuk pindah)`, {
+              permanent: false,
+              direction: 'top',
+              offset: [0, -14],
+              className: 'node-label-tooltip'
+            })
+            .addTo(nodesLayer);
+
+          marker.on('click', (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            onNodeMarkerClick(n);
+          });
+          marker.on('dragstart', () => {
+            isDraggingNode = true;
+          });
+          marker.on('dragend', async (ev) => {
+            isDraggingNode = false;
+            pendingRenderAfterDrag = false;
+            const newLatLng = ev.target.getLatLng();
+            await onNodeDragged(n.id, newLatLng.lat, newLatLng.lng);
+          });
+        });
+      }
+    }
+
+    // Hitung panjang polyline (km) dari daftar koordinat [[lat, lng], ...]
+    function computeCoordsLengthKm(coords) {
+      if (!coords || coords.length < 2) return 0;
+      let total = 0;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const p1 = { lat: coords[i][0], lng: coords[i][1] };
+        const p2 = { lat: coords[i + 1][0], lng: coords[i + 1][1] };
+        const R = 6371;
+        const dLat = (p2.lat - p1.lat) * Math.PI / 180;
+        const dLng = (p2.lng - p1.lng) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(p1.lat * Math.PI / 180) * Math.cos(p2.lat * Math.PI / 180) *
+                  Math.sin(dLng / 2) ** 2;
+        total += R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+      return Number(total.toFixed(2));
+    }
+
+    async function splitEdgeWithNewVertex(targetEdge, latlng) {
+      if (!targetEdge || !latlng) return;
+      const u = targetEdge.from;
+      const v = targetEdge.to;
+
+      // Cari titik terdekat pada polyline sisi (u -> v) agar lekukan jalan asli tidak berubah menjadi garis lurus!
+      const existingCoords = getEdgeCoords(u, v);
+      let bestIdx = Math.floor(existingCoords.length / 2);
+      let bestDistSq = Infinity;
+      existingCoords.forEach((pt, idx) => {
+        const dSq = (pt[0] - latlng.lat) ** 2 + (pt[1] - latlng.lng) ** 2;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestIdx = idx;
+        }
+      });
+
+      const snapLat = Number(existingCoords[bestIdx][0].toFixed(5));
+      const snapLng = Number(existingCoords[bestIdx][1].toFixed(5));
+
+      const newId = generateNextNodeId();
+      const newNode = {
+        id: newId,
+        name: `Simpang ${u}–${v} (${newId})`,
+        lat: snapLat,
+        lng: snapLng,
+        role: 'mid'
+      };
+      nodes.push(newNode);
+      selectedVertexId = newId;
+
+      // Potong polyline yang sudah ada menjadi 2 bagian (u -> newId) dan (newId -> v) secara instan!
+      const coords1 = existingCoords.slice(0, bestIdx + 1);
+      if (coords1.length < 2) coords1.push([snapLat, snapLng]);
+      const coords2 = existingCoords.slice(bestIdx);
+      if (coords2.length < 2) coords2.unshift([snapLat, snapLng]);
+
+      // Hapus sisi lama (u, v) dan ganti dengan 2 sisi baru: (u, newId) & (newId, v)
+      const edgeIdx = edges.findIndex(e => (e.from === u && e.to === v) || (e.from === v && e.to === u));
+      const baseRoadName = targetEdge.road || `Ruas ${u}–${v}`;
+      if (edgeIdx !== -1) {
+        edges.splice(edgeIdx, 1);
+      }
+      delete edgeRoadGeometryCache[edgeKey(u, v)];
+
+      const uNode = getNode(u);
+      const vNode = getNode(v);
+      const w1 = computeCoordsLengthKm(coords1) || haversineKm(uNode, newNode);
+      const w2 = computeCoordsLengthKm(coords2) || haversineKm(newNode, vNode);
+
+      const edge1 = {
+        from: u,
+        to: newId,
+        road: `${baseRoadName} (${u}→${newId})`,
+        weight: w1
+      };
+      const edge2 = {
+        from: newId,
+        to: v,
+        road: `${baseRoadName} (${newId}→${v})`,
+        weight: w2
+      };
+      edges.push(edge1, edge2);
+
+      edgeRoadGeometryCache[edgeKey(u, newId)] = {
+        fromId: u,
+        toId: newId,
+        coords: coords1
+      };
+      edgeRoadGeometryCache[edgeKey(newId, v)] = {
+        fromId: newId,
+        toId: v,
+        coords: coords2
+      };
+      saveGeometryCache();
+
+      // Sisipkan newId ke semua path yang melewati ruas (u -> v) atau (v -> u)
+      predefinedPaths.forEach(p => {
+        for (let i = 0; i < p.nodes.length - 1; i++) {
+          if ((p.nodes[i] === u && p.nodes[i + 1] === v) || (p.nodes[i] === v && p.nodes[i + 1] === u)) {
+            p.nodes.splice(i + 1, 0, newId);
+            i++;
+          }
+        }
+      });
+
+      renderSidebarAndTables();
+      renderMapGraph();
+    }
+
+    function updateStartEndNodes() {
+      const selStart = document.getElementById('selectStartNode');
+      const selEnd = document.getElementById('selectEndNode');
+      if (!selStart || !selEnd) return;
+
+      startNodeId = selStart.value;
+      endNodeId = selEnd.value;
+
+      nodes.forEach(n => {
+        if (n.id === startNodeId) n.role = 'start';
+        else if (n.id === endNodeId) n.role = 'end';
+        else n.role = 'mid';
+      });
+
+      if (customDraftNodes.length === 0) {
+        customDraftNodes = [startNodeId];
+        renderCustomDraftPills();
+      }
+
+      renderSidebarAndTables();
+      renderMapGraph();
+    }
+
+    async function onNodeDragged(nodeId, newLat, newLng) {
+      const node = getNode(nodeId);
+      if (!node) return;
+      node.lat = Number(newLat.toFixed(5));
+      node.lng = Number(newLng.toFixed(5));
+      selectedVertexId = nodeId;
+
+      // Update seluruh edge yang terhubung dengan node ini secara berurutan agar BRouter tidak pernah 403
+      const affectedEdges = edges.filter(e => e.from === nodeId || e.to === nodeId);
+      affectedEdges.forEach(e => {
+        const uNode = getNode(e.from);
+        const vNode = getNode(e.to);
+        e.weight = haversineKm(uNode, vNode);
+        delete edgeRoadGeometryCache[edgeKey(e.from, e.to)];
+      });
+
+      renderSidebarAndTables();
+      renderMapGraph();
+
+      for (const e of affectedEdges) {
+        await fetchEdgeRoadGeometry(e, true);
+        renderSidebarAndTables();
+        renderMapGraph();
+      }
+    }
+
+    async function ensureEdgeExists(u, v) {
+      if (!u || !v || u === v) return;
+      if (!getEdge(u, v)) {
+        const n1 = getNode(u);
+        const n2 = getNode(v);
+        const newEdge = {
+          from: u,
+          to: v,
+          road: `Ruas ${u} ↔ ${v}`,
+          weight: haversineKm(n1, n2)
+        };
+        edges.push(newEdge);
+        await fetchEdgeRoadGeometry(newEdge, true);
+      }
+    }
+
+    async function changePathVertexAt(pathId, stepIdx, newNodeId) {
+      const p = predefinedPaths.find(item => item.id === pathId);
+      if (!p) return;
+      p.nodes[stepIdx] = newNodeId;
+
+      if (stepIdx > 0) await ensureEdgeExists(p.nodes[stepIdx - 1], newNodeId);
+      if (stepIdx < p.nodes.length - 1) await ensureEdgeExists(newNodeId, p.nodes[stepIdx + 1]);
+
+      renderSidebarAndTables();
+      renderMapGraph();
+    }
+
+    async function insertPathVertexAfter(pathId, stepIdx) {
+      const p = predefinedPaths.find(item => item.id === pathId);
+      if (!p) return;
+      const unused = nodes.find(n => !p.nodes.includes(n.id)) || nodes[1];
+      const newId = unused ? unused.id : 'V2';
+      p.nodes.splice(stepIdx + 1, 0, newId);
+
+      await ensureEdgeExists(p.nodes[stepIdx], newId);
+      if (stepIdx + 2 < p.nodes.length) await ensureEdgeExists(newId, p.nodes[stepIdx + 2]);
+
+      renderSidebarAndTables();
+      renderMapGraph();
+    }
+
+    async function removePathVertexAt(pathId, stepIdx) {
+      const p = predefinedPaths.find(item => item.id === pathId);
+      if (!p || p.nodes.length <= 2) return;
+      p.nodes.splice(stepIdx, 1);
+
+      if (stepIdx > 0 && stepIdx < p.nodes.length) {
+        await ensureEdgeExists(p.nodes[stepIdx - 1], p.nodes[stepIdx]);
+      }
+
+      renderSidebarAndTables();
+      renderMapGraph();
+    }
+
+    /********************************************************************
+     * 6. RENDER SIDEBAR, TABEL & LEGENDA
+     ********************************************************************/
+    function renderSidebarAndTables() {
+      const container = document.getElementById('pathCardsContainer');
+      const shortestResult = runDijkstra(startNodeId, endNodeId);
+      const shortestKey = shortestResult.path.join('->');
+
+      if (container) {
+        container.innerHTML = '';
+      }
+
+      const statNodesEl = document.getElementById('statNodes');
+      const statEdgesEl = document.getElementById('statEdges');
+      const statPathsEl = document.getElementById('statPaths');
+      if (statNodesEl) statNodesEl.textContent = nodes.length;
+      if (statEdgesEl) statEdgesEl.textContent = edges.length;
+      if (statPathsEl) statPathsEl.textContent = predefinedPaths.length;
+
+      if (container) {
+        predefinedPaths.forEach(p => {
+          const details = computePathDetails(p.nodes);
+          const isShortest = p.nodes.join('->') === shortestKey;
+          const isSelected = activePathId === p.id;
+          const isInactiveWhenFocused = activePathId !== 'ALL' && !isSelected;
+
+          const card = document.createElement('div');
+          card.className = `path-item ${isSelected ? 'selected' : ''} ${isInactiveWhenFocused ? 'compact-inactive' : ''}`;
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('role', 'button');
+          card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          card.style.setProperty('--path-color', p.color);
+          card.onclick = () => selectPath(p.id);
+          card.onkeydown = (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              selectPath(p.id);
+            }
+          };
+
+          const pillsHtml = p.nodes.map((nId, idx) => {
+            const nObj = getNode(nId);
+            const shortName = nObj ? nObj.name.split('(')[0].replace('Simpang ', '').trim() : nId;
+            const pill = `<span class="node-tag"><span class="node-id">${nId}</span> ${shortName}</span>`;
+            return idx < p.nodes.length - 1 ? `${pill}<span class="flow-sep" aria-hidden="true">→</span>` : pill;
+          }).join('');
+
+          const stepsHtml = details.steps.map(s => `
+            <div class="edge-step-row">
+              <span><strong class="mono">${s.from} → ${s.to}</strong> · ${s.road}</span>
+              <strong class="num">${s.weight} km</strong>
+            </div>
+          `).join('');
+
+          const vertexSlotsHtml = p.nodes.map((nId, idx) => {
+            const isEndpoint = idx === 0 || idx === p.nodes.length - 1;
+            const optionsHtml = nodes.map(nodeOpt => `
+              <option value="${nodeOpt.id}" ${nodeOpt.id === nId ? 'selected' : ''}>
+                ${nodeOpt.id} — ${nodeOpt.name.split('(')[0].trim()}
+              </option>
+            `).join('');
+            return `
+              <div class="vertex-slot-row" onclick="event.stopPropagation()">
+                <span class="mono" style="font-size:12px;color:var(--text-muted);width:22px;">#${idx + 1}</span>
+                <select class="vertex-slot-select" onchange="changePathVertexAt('${p.id}', ${idx}, this.value)" aria-label="Pilih simpul ke-${idx + 1}">
+                  ${optionsHtml}
+                </select>
+                <button type="button" class="vertex-slot-btn" onclick="insertPathVertexAfter('${p.id}', ${idx})" title="Sisipkan simpul setelah ini">+</button>
+                ${!isEndpoint && p.nodes.length > 2 ? `<button type="button" class="vertex-slot-btn" onclick="removePathVertexAt('${p.id}', ${idx})" title="Hapus simpul ini">−</button>` : ''}
+              </div>
+            `;
+          }).join('');
+
+          card.innerHTML = `
+            <div class="path-header">
+              <div class="path-title-wrap">
+                <span class="path-swatch" style="background:${p.color}"></span>
+                <span class="path-name">${p.name}</span>
+              </div>
+              <div class="path-badges">
+                ${isShortest ? '<span class="badge badge-shortest">TERPENDEK</span>' : ''}
+                <span class="badge badge-dist">${details.totalWeight} km</span>
+              </div>
+            </div>
+            <p class="path-desc">${p.description}</p>
+            <div class="node-flow">${pillsHtml}</div>
+            <div class="vertex-editor-box" onclick="event.stopPropagation()">
+              <div class="breakdown-heading">Ubah / Tarik Simpul (Vertex)</div>
+              <p class="vertex-editor-hint">Tarik langsung bulatan simpul di atas peta untuk menggeser lokasi jalan, atau ganti urutan simpul lewat pilihan di bawah:</p>
+              ${vertexSlotsHtml}
+            </div>
+            <div class="edge-breakdown">
+              <div class="breakdown-heading">Rincian Bobot Ruas Jalan</div>
+              ${stepsHtml}
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      const legendList = document.getElementById('legendPathsList');
+      if (legendList) {
+        legendList.innerHTML = predefinedPaths.map(p => {
+          const d = computePathDetails(p.nodes);
+          const shortLabel = p.name.split(':')[1] ? p.name.split(':')[1].split('(')[0].trim() : p.name;
+          return `
+            <button type="button" class="legend-path-btn" onclick="selectPath('${p.id}')">
+              <span class="legend-line" style="background:${p.color}"></span>
+              <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${p.id}</strong>: ${shortLabel}</span>
+              <strong class="num" style="color:var(--text-primary);">${d.totalWeight} km</strong>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const compTbody = document.querySelector('#comparisonTable tbody');
+      compTbody.innerHTML = predefinedPaths.map(p => {
+        const d = computePathDetails(p.nodes);
+        return `
+          <tr style="cursor:pointer;" onclick="selectPath('${p.id}')">
+            <td class="mono"><strong style="color:${p.color}">${p.id}</strong></td>
+            <td class="mono">${p.nodes.join(' → ')}</td>
+            <td class="num text-right"><strong>${d.totalWeight} km</strong></td>
+          </tr>
+        `;
+      }).join('');
+
+      const nodesTbody = document.querySelector('#nodesTable tbody');
+      nodesTbody.innerHTML = nodes.map(n => `
+        <tr>
+          <td class="mono"><strong style="color:var(--accent)">${n.id}</strong></td>
+          <td>${n.name}</td>
+          <td class="num text-right" style="font-size:12.5px;color:var(--text-secondary);">${n.lat.toFixed(4)}, ${n.lng.toFixed(4)}</td>
+        </tr>
+      `).join('');
+
+      const edgesTbody = document.querySelector('#edgesTable tbody');
+      edgesTbody.innerHTML = edges.map(e => `
+        <tr>
+          <td class="mono"><strong>${e.from}–${e.to}</strong></td>
+          <td>${e.road}</td>
+          <td class="num text-right">${e.weight} km</td>
+        </tr>
+      `).join('');
+
+      const huluNode = startNodeId ? getNode(startNodeId) : null;
+      const hilirNode = endNodeId ? getNode(endNodeId) : null;
+      const btnFind = document.getElementById('btnFind5Paths');
+      const btnAdd = document.getElementById('btnAddEndpoints');
+      const hasEndpoints = Boolean(huluNode && hilirNode);
+      if (btnFind && !isSearchingPaths) {
+        btnFind.disabled = !hasEndpoints;
+        btnFind.classList.toggle('btn-primary', hasEndpoints);
+      }
+      if (btnAdd && endpointPlacementStep === 0) {
+        btnAdd.classList.toggle('btn-primary', !hasEndpoints);
+      }
+    }
+
+    /********************************************************************
+     * 7. INTERAKSI PENGGUNA
+     ********************************************************************/
+    function selectPath(pathId) {
+      activePathId = pathId;
+      renderSidebarAndTables();
+      renderMapGraph();
+    }
+
+    function showAllPaths() {
+      activePathId = 'ALL';
+      renderSidebarAndTables();
+      renderMapGraph();
+    }
+
+    function setGeometryMode(mode) {
+      geometryMode = mode;
+      document.getElementById('btnModeRoad').classList.toggle('active', mode === 'road');
+      document.getElementById('btnModeStraight').classList.toggle('active', mode === 'straight');
+      renderMapGraph();
+    }
+
+    function toggleAttrMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const menu = document.getElementById('attrMenu');
+      const btn = document.getElementById('btnAttrDropdown');
+      const isOpen = menu.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    document.addEventListener('click', (ev) => {
+      const dd = document.getElementById('attrDropdown');
+      const menu = document.getElementById('attrMenu');
+      const btn = document.getElementById('btnAttrDropdown');
+      if (dd && menu && !dd.contains(ev.target)) {
+        menu.classList.remove('open');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+      const rotWrap = document.getElementById('rotateControlWrap');
+      const rotPop = document.getElementById('rotatePopover');
+      const rotBtn = document.getElementById('btnToggleRotate');
+      if (rotWrap && rotPop && !rotWrap.contains(ev.target)) {
+        rotPop.classList.remove('open');
+        if (rotBtn) {
+          rotBtn.setAttribute('aria-expanded', 'false');
+          rotBtn.classList.toggle('active', mapRotationDeg !== 0);
+        }
+      }
+      if (selectedVertexId && !ev.target.closest('.graph-node-marker')) {
+        selectedVertexId = null;
+        renderMapGraph();
+      }
+    });
+
+    function updateAttrDropdownButtonState() {
+      const btn = document.getElementById('btnAttrDropdown');
+      if (btn) {
+        btn.classList.toggle('active', showWeights || showNodes);
+      }
+    }
+
+    function toggleWeightLabels(ev) {
+      if (ev) ev.stopPropagation();
+      showWeights = !showWeights;
+      const opt = document.getElementById('optAttrWeights');
+      if (opt) {
+        opt.classList.toggle('checked', showWeights);
+        opt.setAttribute('aria-checked', showWeights ? 'true' : 'false');
+      }
+      updateAttrDropdownButtonState();
+      renderMapGraph();
+    }
+
+    function toggleNodeMarkers(ev) {
+      if (ev) ev.stopPropagation();
+      showNodes = !showNodes;
+      const opt = document.getElementById('optAttrNodes');
+      if (opt) {
+        opt.classList.toggle('checked', showNodes);
+        opt.setAttribute('aria-checked', showNodes ? 'true' : 'false');
+      }
+      updateAttrDropdownButtonState();
+      renderMapGraph();
+    }
+
+    function runDijkstraHighlight() {
+      if (!startNodeId || !endNodeId || !getNode(startNodeId) || !getNode(endNodeId)) {
+        showCustomFeedback('Tentukan Simpul Hulu dan Simpul Hilir terlebih dahulu.', 'error');
+        return;
+      }
+      const res = runDijkstra(startNodeId, endNodeId);
+      if (!res.path || res.path.length < 2) {
+        showCustomFeedback('Tidak ditemukan jalur antara Simpul Hulu dan Hilir.', 'error');
+        return;
+      }
+      const key = res.path.join('->');
+      let matched = predefinedPaths.find(p => p.nodes.join('->') === key);
+
+      if (!matched) {
+        matched = {
+          id: `P${predefinedPaths.length + 1}`,
+          name: `Path Dijkstra (${startNodeId} → ${endNodeId})`,
+          color: '#10b981',
+          description: `Rute optimal hasil perhitungan algoritma Dijkstra dari ${startNodeId} ke ${endNodeId}.`,
+          nodes: res.path
+        };
+        predefinedPaths.unshift(matched);
+      }
+
+      activePathId = matched.id;
+      renderSidebarAndTables();
+      renderMapGraph();
+    }
+
+    function switchTab(tabName) {
+      const sidebar = document.getElementById('appSidebar');
+      if (sidebar.classList.contains('collapsed')) {
+        toggleSidebar();
+      }
+      const mapIdx = { table: 0, custom: 1 }[tabName];
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        const isCurrent = idx === mapIdx;
+        btn.classList.toggle('active', isCurrent);
+        btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+      });
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      const targetEl = document.getElementById(`tab-${tabName}`);
+      if (targetEl) targetEl.classList.add('active');
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('appSidebar');
+      const pinBtn = document.getElementById('btnPinToggleSidebar');
+      const isCollapsed = sidebar.classList.toggle('collapsed');
+      if (pinBtn) pinBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+    }
+
+    /********************************************************************
+     * 8. FITUR RANGKAI PATH CUSTOM & TAMBAH SIMPUL BARU
+     ********************************************************************/
+    let toastTimer = null;
+    function showCustomFeedback(msg, type = 'error') {
+      let container = document.getElementById('toastContainer');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.className = 'toast-container';
+        container.setAttribute('aria-live', 'polite');
+        container.setAttribute('aria-atomic', 'true');
+        document.body.appendChild(container);
+      }
+      container.innerHTML = '';
+      if (toastTimer) clearTimeout(toastTimer);
+
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      const iconSvg = type === 'success'
+        ? '<svg class="icon" viewBox="0 0 24 24" style="flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>'
+        : '<svg class="icon" viewBox="0 0 24 24" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+      const span = document.createElement('span');
+      span.textContent = msg;
+      toast.innerHTML = iconSvg;
+      toast.appendChild(span);
+      container.appendChild(toast);
+
+      toastTimer = setTimeout(() => {
+        toast.classList.add('toast-out');
+        setTimeout(() => toast.remove(), 200);
+      }, 3500);
+    }
+
+    function hideCustomFeedback() {
+      if (toastTimer) clearTimeout(toastTimer);
+      const container = document.getElementById('toastContainer');
+      if (container) container.innerHTML = '';
+    }
+
+    function onNodeMarkerClick(node) {
+      selectedVertexId = node.id;
+      renderMapGraph();
+    }
+
+    async function deleteSelectedVertex(nodeId) {
+      if (!nodeId || nodes.length <= 2) return;
+      const idx = nodes.findIndex(n => n.id === nodeId);
+      if (idx === -1) return;
+
+      // Cari seluruh tetangga yang sebelumnya terhubung ke simpul ini
+      const connectedEdges = edges.filter(e => e.from === nodeId || e.to === nodeId);
+      const neighbors = connectedEdges.map(e => (e.from === nodeId ? e.to : e.from));
+
+      // Hapus semua edge yang terhubung ke nodeId
+      for (let i = edges.length - 1; i >= 0; i--) {
+        if (edges[i].from === nodeId || edges[i].to === nodeId) {
+          delete edgeRoadGeometryCache[edgeKey(edges[i].from, edges[i].to)];
+          edges.splice(i, 1);
+        }
+      }
+
+      // Hapus simpul dari daftar nodes
+      nodes.splice(idx, 1);
+
+      // Jika simpul yang dihapus adalah Start atau End, pindahkan otomatis ke simpul lain
+      if (startNodeId === nodeId && nodes.length > 0) {
+        startNodeId = nodes[0].id;
+        nodes[0].role = 'start';
+      }
+      if (endNodeId === nodeId && nodes.length > 0) {
+        endNodeId = nodes[nodes.length - 1].id;
+        nodes[nodes.length - 1].role = 'end';
+      }
+
+      // Jika simpul tadi berada di tengah-tengah sebuah path (u -> nodeId -> v),
+      // sambungkan langsung u <-> v agar path tetap utuh
+      const newBridgeEdges = [];
+      predefinedPaths.forEach(p => {
+        for (let i = p.nodes.length - 1; i >= 0; i--) {
+          if (p.nodes[i] === nodeId) {
+            const prevId = i > 0 ? p.nodes[i - 1] : null;
+            const nextId = i < p.nodes.length - 1 ? p.nodes[i + 1] : null;
+            p.nodes.splice(i, 1);
+
+            if (prevId && nextId && prevId !== nextId && !getEdge(prevId, nextId)) {
+              const nA = getNode(prevId);
+              const nB = getNode(nextId);
+              if (nA && nB) {
+                const bridge = {
+                  from: prevId,
+                  to: nextId,
+                  road: `Ruas ${prevId} ↔ ${nextId}`,
+                  weight: haversineKm(nA, nB)
+                };
+                edges.push(bridge);
+                newBridgeEdges.push(bridge);
+              }
+            }
+          }
+        }
+        // Hilangkan duplikat bersebelahan jika ada
+        p.nodes = p.nodes.filter((id, i, arr) => i === 0 || id !== arr[i - 1]);
+      });
+
+      // Jika simpul hanya punya 2 tetangga (misal hasil split sisi), sambungkan kembali kedua tetangganya
+      if (neighbors.length === 2 && neighbors[0] !== neighbors[1] && !getEdge(neighbors[0], neighbors[1])) {
+        const nA = getNode(neighbors[0]);
+        const nB = getNode(neighbors[1]);
+        if (nA && nB) {
+          const bridge = {
+            from: neighbors[0],
+            to: neighbors[1],
+            road: `Ruas ${neighbors[0]} ↔ ${neighbors[1]}`,
+            weight: haversineKm(nA, nB)
+          };
+          edges.push(bridge);
+          newBridgeEdges.push(bridge);
+        }
+      }
+
+      selectedVertexId = null;
+      saveGeometryCache();
+
+      renderSidebarAndTables();
+      renderMapGraph();
+
+      if (newBridgeEdges.length > 0) {
+        await Promise.all(newBridgeEdges.map(ed => fetchEdgeRoadGeometry(ed, true)));
+        renderSidebarAndTables();
+        renderMapGraph();
+      }
+    }
+
+    // Tekan tombol Delete (atau Backspace) untuk menghapus simpul yang sedang dipilih
+    document.addEventListener('keydown', (ev) => {
+      const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedVertexId) {
+        ev.preventDefault();
+        deleteSelectedVertex(selectedVertexId);
+      }
+    });
+
+    function updateEndpointsButtonUI() {
+      const btn = document.getElementById('btnAddEndpoints');
+      if (!btn) return;
+      if (endpointPlacementStep === 1) {
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-warning');
+        btn.textContent = 'Klik Peta: Tentukan Simpul Hulu (1/2)...';
+      } else if (endpointPlacementStep === 2) {
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-warning');
+        btn.textContent = 'Klik Peta: Tentukan Simpul Hilir (2/2)...';
+      } else {
+        btn.classList.remove('btn-warning');
+        const hasEndpoints = Boolean(startNodeId && endNodeId && getNode(startNodeId) && getNode(endNodeId));
+        btn.classList.toggle('btn-primary', !hasEndpoints);
+        btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M8.5 15.5L15.5 8.5"/></svg> Klik Peta: Tambah Simpul Hulu &amp; Hilir';
+      }
+    }
+
+    function clearGraphState() {
+      nodes.length = 0;
+      edges.length = 0;
+      predefinedPaths.length = 0;
+      Object.keys(edgeRoadGeometryCache).forEach(k => delete edgeRoadGeometryCache[k]);
+      Object.keys(edgeFetchSeq).forEach(k => delete edgeFetchSeq[k]);
+      startNodeId = null;
+      endNodeId = null;
+      selectedVertexId = null;
+      activePathId = 'ALL';
+    }
+
+    function resetGraph() {
+      if (isSearchingPaths) return;
+      endpointPlacementStep = 0;
+      clearGraphState();
+      updateEndpointsButtonUI();
+      renderSidebarAndTables();
+      renderMapGraph();
+      showCustomFeedback('Graf berhasil direset.', 'success');
+    }
+
+    function toggleAddEndpointsMode() {
+      if (isSearchingPaths) return;
+      hideCustomFeedback();
+      endpointPlacementStep = endpointPlacementStep === 0 ? 1 : 0;
+      updateEndpointsButtonUI();
+      if (endpointPlacementStep === 1) {
+        showCustomFeedback('Langkah 1/2: Klik titik lokasi Simpul Hulu (Start) di peta.', 'success');
+      }
+    }
+
+    map.on('click', async (e) => {
+      if (endpointPlacementStep === 0) return;
+
+      const lat = Number(e.latlng.lat.toFixed(5));
+      const lng = Number(e.latlng.lng.toFixed(5));
+
+      if (endpointPlacementStep === 1) {
+        clearGraphState();
+        nodes.push({
+          id: 'V1',
+          name: 'Simpul Hulu (Titik Awal)',
+          lat,
+          lng,
+          role: 'start'
+        });
+        startNodeId = 'V1';
+        selectedVertexId = 'V1';
+        endpointPlacementStep = 2;
+        updateEndpointsButtonUI();
+        renderSidebarAndTables();
+        renderMapGraph();
+        showCustomFeedback('Simpul Hulu (V1) dipasang. Langkah 2/2: Klik titik lokasi Simpul Hilir (End) di peta.', 'success');
+        return;
+      }
+
+      if (endpointPlacementStep === 2) {
+        const hulu = getNode(startNodeId);
+        if (!hulu) {
+          endpointPlacementStep = 0;
+          updateEndpointsButtonUI();
+          return;
+        }
+        const hilir = {
+          id: 'V2',
+          name: 'Simpul Hilir (Titik Akhir)',
+          lat,
+          lng,
+          role: 'end'
+        };
+        nodes.push(hilir);
+        endNodeId = 'V2';
+        selectedVertexId = 'V2';
+        endpointPlacementStep = 0;
+        activePathId = 'ALL';
+
+        const mainEdge = {
+          from: hulu.id,
+          to: hilir.id,
+          road: `Ruas Utama (${hulu.id} ↔ ${hilir.id})`,
+          weight: haversineKm(hulu, hilir)
+        };
+        edges.push(mainEdge);
+
+        updateEndpointsButtonUI();
+        renderSidebarAndTables();
+        renderMapGraph();
+        showCustomFeedback('Menarik rute jalan nyata terpendek antara Hulu dan Hilir...', 'success');
+
+        await fetchEdgeRoadGeometry(mainEdge, true);
+        renderSidebarAndTables();
+        renderMapGraph();
+        showCustomFeedback('2 simpul Hulu & Hilir terhubung (1 sisi). Klik "Cari 5 Path Alternatif" untuk mencari 5 rute.', 'success');
+      }
+    });
+
+    async function fetchViaWaypointRoute(hulu, wpLat, wpLng, hilir) {
+      return enqueueRoutingFetch(async () => {
+        try {
+          const url = `https://brouter.de/brouter?lonlats=${hulu.lng},${hulu.lat}|${wpLng.toFixed(5)},${wpLat.toFixed(5)}|${hilir.lng},${hilir.lat}&profile=moped&alternativeidx=0&format=geojson`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const data = await res.json();
+          const feat = data.features && data.features[0];
+          const rawCoords = feat?.geometry?.coordinates;
+          if (!rawCoords || rawCoords.length < 3) return null;
+
+          const coords = rawCoords.map(c => [Number(c[1].toFixed(5)), Number(c[0].toFixed(5))]);
+          let wpIdx = Math.floor(coords.length / 2);
+          let bestDistSq = Infinity;
+          for (let i = 1; i < coords.length - 1; i++) {
+            const dSq = (coords[i][0] - wpLat) ** 2 + (coords[i][1] - wpLng) ** 2;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              wpIdx = i;
+            }
+          }
+          const trackLenMeters = Number(feat.properties?.['track-length'] || 0);
+          const totalKm = trackLenMeters > 0
+            ? Number((trackLenMeters / 1000).toFixed(2))
+            : computeCoordsLengthKm(coords);
+
+          await new Promise(r => setTimeout(r, 220));
+          return { coords, wpIdx, totalKm };
+        } catch (err) {
+          return null;
+        }
+      });
+    }
+
+    async function fetchBrouterAlternative(hulu, hilir, altIdx = 0) {
+      return enqueueRoutingFetch(async () => {
+        try {
+          const url = `https://brouter.de/brouter?lonlats=${hulu.lng},${hulu.lat}|${hilir.lng},${hilir.lat}&profile=moped&alternativeidx=${altIdx}&format=geojson`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const data = await res.json();
+          const feat = data.features && data.features[0];
+          const rawCoords = feat?.geometry?.coordinates;
+          if (!rawCoords || rawCoords.length < 3) return null;
+          const coords = rawCoords.map(c => [Number(c[1].toFixed(5)), Number(c[0].toFixed(5))]);
+          const trackLenMeters = Number(feat.properties?.['track-length'] || 0);
+          const totalKm = trackLenMeters > 0
+            ? Number((trackLenMeters / 1000).toFixed(2))
+            : computeCoordsLengthKm(coords);
+          await new Promise(r => setTimeout(r, 180));
+          return { coords, totalKm };
+        } catch (err) {
+          return null;
+        }
+      });
+    }
+
+    function routeCellSet(coords) {
+      const cells = new Set();
+      for (const pt of coords) {
+        cells.add(`${Math.round(pt[0] * 850)},${Math.round(pt[1] * 850)}`);
+      }
+      return cells;
+    }
+
+    function isRouteDistinct(candidateCoords, candidateKm, acceptedRoutes, directKm = Infinity, maxOverlap = 0.65) {
+      if (isFinite(directKm) && directKm > 0 && candidateKm > directKm * 1.85) {
+        return false;
+      }
+      const candCells = routeCellSet(candidateCoords);
+      const midC = candidateCoords[Math.floor(candidateCoords.length / 2)];
+      return acceptedRoutes.every(acc => {
+        const accCells = acc.cellSet || (acc.cellSet = routeCellSet(acc.coords));
+        let shared = 0;
+        candCells.forEach(c => { if (accCells.has(c)) shared++; });
+        const overlapRatio = candCells.size > 0 ? shared / candCells.size : 1;
+        if (overlapRatio > maxOverlap) return false;
+
+        const midA = acc.coords[Math.floor(acc.coords.length / 2)];
+        const midDiffKm = haversineKm({ lat: midC[0], lng: midC[1] }, { lat: midA[0], lng: midA[1] });
+        const lenDiffKm = Math.abs(candidateKm - acc.totalKm);
+        return midDiffKm > 0.15 || lenDiffKm > 0.15;
+      });
+    }
+
+    // Pilih 3 titik pada belokan tajam / persimpangan nyata di zona 25%, 50%, 75%
+    function pickSharpTurnIndices(pts) {
+      const len = pts.length;
+      const zones = [
+        [Math.max(1, Math.floor(len * 0.14)), Math.max(2, Math.floor(len * 0.36))],
+        [Math.max(2, Math.floor(len * 0.38)), Math.max(3, Math.floor(len * 0.62))],
+        [Math.max(3, Math.floor(len * 0.64)), Math.min(len - 2, Math.floor(len * 0.86))]
+      ];
+      const chosen = [];
+      zones.forEach(([zStart, zEnd], zIdx) => {
+        const minAllowed = zIdx === 0 ? 1 : chosen[zIdx - 1] + 1;
+        const maxAllowed = len - (3 - zIdx);
+        const start = Math.max(minAllowed, zStart);
+        const end = Math.min(maxAllowed, zEnd);
+        if (start >= end) {
+          chosen.push(Math.min(maxAllowed, Math.max(minAllowed, start)));
+          return;
+        }
+        const zCenter = (start + end) / 2;
+        let bestIdx = Math.round(zCenter);
+        let bestScore = -1;
+        const step = Math.max(1, Math.min(3, Math.floor((end - start) / 4)));
+        for (let k = start; k <= end; k++) {
+          const pPrev = pts[Math.max(0, k - step)];
+          const pCurr = pts[k];
+          const pNext = pts[Math.min(len - 1, k + step)];
+          const v1x = pCurr[1] - pPrev[1];
+          const v1y = pCurr[0] - pPrev[0];
+          const v2x = pNext[1] - pCurr[1];
+          const v2y = pNext[0] - pCurr[0];
+          const dot = v1x * v2x + v1y * v2y;
+          const cross = Math.abs(v1x * v2y - v1y * v2x);
+          const angle = Math.atan2(cross, dot); // 0 = lurus, PI = belok tajam
+          const centerBias = 1 - 0.25 * (Math.abs(k - zCenter) / Math.max(1, end - start));
+          const score = angle * centerBias;
+          if (score > bestScore) {
+            bestScore = score;
+            bestIdx = k;
+          }
+        }
+        chosen.push(bestIdx);
+      });
+      return chosen;
+    }
+
+    async function findFiveAlternativePaths() {
+      if (isSearchingPaths) return;
+      const hulu = startNodeId ? getNode(startNodeId) : null;
+      const hilir = endNodeId ? getNode(endNodeId) : null;
+      if (!hulu || !hilir) {
+        showCustomFeedback('Tambahkan Simpul Hulu dan Simpul Hilir terlebih dahulu.', 'error');
+        return;
+      }
+
+      isSearchingPaths = true;
+      endpointPlacementStep = 0;
+      updateEndpointsButtonUI();
+      const btnFind = document.getElementById('btnFind5Paths');
+      if (btnFind) {
+        btnFind.disabled = true;
+        btnFind.textContent = 'Mencari 5 Path Alternatif...';
+      }
+      showCustomFeedback('Mencari 5 rute alternatif cerdas...', 'success');
+
+      try {
+        // Ide 4: Jika di graf sudah ada banyak simpul & sisi (hasil edit manual), jalankan Yen's K-Shortest Paths dulu
+        if (nodes.length > 2 && edges.length > 1) {
+          const yenPaths = findKShortestPathsYens(hulu.id, hilir.id, 5);
+          if (yenPaths.length >= 5) {
+            const palette = ['#f59e0b', '#38bdf8', '#c084fc', '#fb7185', '#a3e635'];
+            predefinedPaths.length = 0;
+            yenPaths.forEach((yp, idx) => {
+              predefinedPaths.push({
+                id: `P${idx + 1}`,
+                name: idx === 0
+                  ? `Path 1: Jalur Terpendek (${yp.path.join(' → ')})`
+                  : `Path ${idx + 1}: Alternatif (${yp.path.join(' → ')})`,
+                color: palette[idx % palette.length],
+                description: `Rute hasil Yen's K-Shortest Paths (${yp.distance} km).`,
+                nodes: yp.path
+              });
+            });
+            activePathId = 'ALL';
+            renderSidebarAndTables();
+            renderMapGraph();
+            showCustomFeedback('5 path terpendek di graf berhasil diperbarui (Yen\'s K-Shortest Paths)!', 'success');
+            return;
+          }
+        }
+
+        // Kembalikan graf ke 2 simpul ujung sebelum generate 5 rute koridor dari BRouter
+        const keepHulu = { ...hulu, role: 'start' };
+        const keepHilir = { ...hilir, role: 'end' };
+
+        clearGraphState();
+        nodes.push(keepHulu, keepHilir);
+        startNodeId = keepHulu.id;
+        endNodeId = keepHilir.id;
+
+        // Ide 1: Ambil rute terpendek valid (alternativeidx=0) + alternatif bawaan BRouter (alternativeidx=1..3)
+        const primaryRoute = await fetchBrouterAlternative(keepHulu, keepHilir, 0);
+        const directFallbackCoords = buildUrbanGridPath(keepHulu, keepHilir);
+        const directCoords = primaryRoute ? primaryRoute.coords : directFallbackCoords;
+        const directKm = primaryRoute ? primaryRoute.totalKm : computeCoordsLengthKm(directFallbackCoords);
+
+        const accepted = [{
+          isDirect: true,
+          coords: directCoords,
+          totalKm: directKm,
+          cellSet: routeCellSet(directCoords)
+        }];
+
+        const rawPool = [];
+        for (let altIdx = 1; altIdx <= 3; altIdx++) {
+          const altRoute = await fetchBrouterAlternative(keepHulu, keepHilir, altIdx);
+          if (altRoute) {
+            rawPool.push(altRoute);
+            if (isRouteDistinct(altRoute.coords, altRoute.totalKm, accepted, directKm, 0.65)) {
+              accepted.push({
+                isDirect: false,
+                coords: altRoute.coords,
+                totalKm: altRoute.totalKm,
+                cellSet: routeCellSet(altRoute.coords)
+              });
+            }
+          }
+        }
+
+        // Lengkapi sisa slot dengan variasi waypoint koridor yang terfilter overlap & rasio jarak
+        const dLat = keepHilir.lat - keepHulu.lat;
+        const dLng = keepHilir.lng - keepHulu.lng;
+        const span = Math.max(Math.hypot(dLat, dLng), 0.008);
+        const perpLat = -dLng / span;
+        const perpLng = dLat / span;
+
+        const candidates = [
+          [0.50, 0.18],
+          [0.50, -0.18],
+          [0.45, 0.32],
+          [0.45, -0.32],
+          [0.62, 0.25],
+          [0.62, -0.25],
+          [0.35, 0.42],
+          [0.35, -0.42]
+        ];
+
+        for (const [t, offsetRatio] of candidates) {
+          if (accepted.length >= 5) break;
+          const wpLat = keepHulu.lat + dLat * t + perpLat * span * offsetRatio;
+          const wpLng = keepHulu.lng + dLng * t + perpLng * span * offsetRatio;
+          const route = await fetchViaWaypointRoute(keepHulu, wpLat, wpLng, keepHilir);
+          if (route) {
+            rawPool.push(route);
+            if (isRouteDistinct(route.coords, route.totalKm, accepted, directKm, 0.65)) {
+              accepted.push({
+                isDirect: false,
+                coords: route.coords,
+                totalKm: route.totalKm,
+                cellSet: routeCellSet(route.coords)
+              });
+            }
+          }
+        }
+
+        // Pass kedua (relaksasi overlap hingga 0.80) dari pool rute nyata sebelum jatuh ke fallback grid
+        for (const r of rawPool) {
+          if (accepted.length >= 5) break;
+          if (isRouteDistinct(r.coords, r.totalKm, accepted, directKm, 0.80)) {
+            accepted.push({
+              isDirect: false,
+              coords: r.coords,
+              totalKm: r.totalKm,
+              cellSet: routeCellSet(r.coords)
+            });
+          }
+        }
+
+        // Fallback jika BRouter offline / rate-limit
+        let fallbackIdx = 0;
+        while (accepted.length < 5 && fallbackIdx < candidates.length) {
+          const [t, offsetRatio] = candidates[fallbackIdx++];
+          const wpLat = Number((keepHulu.lat + dLat * t + perpLat * span * offsetRatio).toFixed(5));
+          const wpLng = Number((keepHulu.lng + dLng * t + perpLng * span * offsetRatio).toFixed(5));
+          const wpNode = { lat: wpLat, lng: wpLng };
+          const c1 = buildUrbanGridPath(keepHulu, wpNode);
+          const c2 = buildUrbanGridPath(wpNode, keepHilir);
+          const merged = [...c1, ...c2.slice(1)];
+          const totalKm = computeCoordsLengthKm(merged);
+          if (isRouteDistinct(merged, totalKm, accepted, directKm, 0.85)) {
+            accepted.push({
+              isDirect: false,
+              coords: merged,
+              totalKm,
+              cellSet: routeCellSet(merged)
+            });
+          }
+        }
+
+        // Urutkan dari jarak terpendek (P1 pasti rute terpendek valid), lalu pasang 3 simpul belokan tajam per path
+        accepted.sort((a, b) => a.totalKm - b.totalKm);
+        const palette = activePathPalette;
+
+        accepted.slice(0, 5).forEach((item, idx) => {
+          const pId = `P${idx + 1}`;
+          const color = palette[idx % palette.length];
+          let pts = item.coords && item.coords.length >= 2 ? [...item.coords] : [[keepHulu.lat, keepHulu.lng], [keepHilir.lat, keepHilir.lng]];
+          while (pts.length < 5) {
+            const expanded = [];
+            for (let k = 0; k < pts.length - 1; k++) {
+              expanded.push(pts[k], [
+                Number(((pts[k][0] + pts[k + 1][0]) / 2).toFixed(5)),
+                Number(((pts[k][1] + pts[k + 1][1]) / 2).toFixed(5))
+              ]);
+            }
+            expanded.push(pts[pts.length - 1]);
+            pts = expanded;
+          }
+
+          const len = pts.length;
+          const [i1, i2, i3] = pickSharpTurnIndices(pts);
+          const splitIndices = [i1, i2, i3];
+
+          const midNodes = splitIndices.map(ptIdx => {
+            const midId = generateNextNodeId();
+            const pt = pts[ptIdx];
+            const nodeObj = {
+              id: midId,
+              name: `Simpang ${pId} (${midId})`,
+              lat: pt[0],
+              lng: pt[1],
+              role: 'mid'
+            };
+            nodes.push(nodeObj);
+            return nodeObj;
+          });
+
+          const pathNodeObjs = [keepHulu, ...midNodes, keepHilir];
+          const segBounds = [[0, i1], [i1, i2], [i2, i3], [i3, len - 1]];
+
+          segBounds.forEach(([startIdx, endIdx], sIdx) => {
+            const uNode = pathNodeObjs[sIdx];
+            const vNode = pathNodeObjs[sIdx + 1];
+            const segCoords = pts.slice(startIdx, endIdx + 1);
+            if (segCoords.length < 2) segCoords.push([vNode.lat, vNode.lng]);
+            const w = computeCoordsLengthKm(segCoords) || haversineKm(uNode, vNode);
+
+            edges.push({
+              from: uNode.id,
+              to: vNode.id,
+              road: `Ruas ${uNode.id} ↔ ${vNode.id}`,
+              weight: w
+            });
+            edgeRoadGeometryCache[edgeKey(uNode.id, vNode.id)] = {
+              fromId: uNode.id,
+              toId: vNode.id,
+              coords: segCoords
+            };
+          });
+
+          predefinedPaths.push({
+            id: pId,
+            name: idx === 0
+              ? `Path 1: Jalur Terpendek (${pathNodeObjs.map(n => n.id).join(' → ')})`
+              : `Path ${idx + 1}: Alternatif (${pathNodeObjs.map(n => n.id).join(' → ')})`,
+            color,
+            description: `Rute 5 simpul (${pathNodeObjs.map(n => n.id).join(' → ')}).`,
+            nodes: pathNodeObjs.map(n => n.id)
+          });
+        });
+
+        activePathId = 'ALL';
+        saveGeometryCache();
+        renderSidebarAndTables();
+        renderMapGraph();
+        showCustomFeedback(`${predefinedPaths.length} path alternatif berhasil ditemukan! Simpul dapat ditarik/diedit di peta.`, 'success');
+      } finally {
+        isSearchingPaths = false;
+        if (btnFind) {
+          btnFind.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Cari 5 Path Alternatif';
+          btnFind.disabled = !(startNodeId && endNodeId && getNode(startNodeId) && getNode(endNodeId));
+        }
+      }
+    }
+
+    const DEFAULT_PATH_PALETTE = ['#f59e0b', '#38bdf8', '#c084fc', '#fb7185', '#a3e635'];
+    let activePathPalette = [...DEFAULT_PATH_PALETTE];
+
+    function openPathColorsModal() {
+      const modal = document.getElementById('pathColorsModal');
+      const rowsBox = document.getElementById('pathColorRows');
+      if (!modal || !rowsBox) return;
+      if (predefinedPaths.length === 0) {
+        showCustomFeedback('Belum ada path untuk diubah warnanya.', 'error');
+        return;
+      }
+      rowsBox.innerHTML = predefinedPaths.map(p => `
+        <div class="color-row">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:13px;font-weight:700;color:var(--text-primary);">${p.id}</div>
+            <div style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.nodes.join(' → ')}</div>
+          </div>
+          <input type="color" class="color-input-pill" value="${p.color}" data-path-id="${p.id}" aria-label="Warna untuk ${p.id}" />
+        </div>
+      `).join('');
+      modal.classList.add('open');
+    }
+
+    function closePathColorsModal() {
+      const modal = document.getElementById('pathColorsModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function resetPathColorsDefault() {
+      activePathPalette = [...DEFAULT_PATH_PALETTE];
+      document.querySelectorAll('#pathColorRows input[type="color"]').forEach((inp, idx) => {
+        inp.value = DEFAULT_PATH_PALETTE[idx % DEFAULT_PATH_PALETTE.length];
+      });
+    }
+
+    function savePathColorsModal() {
+      document.querySelectorAll('#pathColorRows input[type="color"]').forEach((inp, idx) => {
+        const p = predefinedPaths.find(item => item.id === inp.dataset.pathId);
+        if (p) {
+          p.color = inp.value;
+          if (idx < activePathPalette.length) activePathPalette[idx] = inp.value;
+        }
+      });
+      closePathColorsModal();
+      renderSidebarAndTables();
+      renderMapGraph();
+      showCustomFeedback('Warna path berhasil diperbarui.', 'success');
+    }
+
+    // Demo otomatis saat halaman dibuka: Pulo Brayan -> Politeknik Negeri Medan (Polmed)
+    (function initBrayanPolmedDemo() {
+      clearGraphState();
+      nodes.push(
+        { id: 'V1', name: 'Simpang Pulo Brayan (Hulu)', lat: 3.6285, lng: 98.6696, role: 'start' },
+        { id: 'V2', name: 'Politeknik Negeri Medan (Hilir)', lat: 3.5621, lng: 98.6558, role: 'end' }
+      );
+      startNodeId = 'V1';
+      endNodeId = 'V2';
+      renderSidebarAndTables();
+      renderMapGraph();
+      findFiveAlternativePaths();
+    })();
+  </script>
+</body>
+</html>

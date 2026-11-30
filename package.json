@@ -1,0 +1,18 @@
+{
+  "name": "graf-maps-medan",
+  "version": "1.0.0",
+  "description": "Visualisasi Struktur Graf & 5 Path Rute Kota Medan: Pulo Brayan ke Politeknik Negeri Medan (Polmed)",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 5173 --open",
+    "start": "npx serve . -l 5173",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}

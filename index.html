@@ -1517,6 +1517,10 @@
             <span class="radio-dot"></span>
             <span>Simpul</span>
           </button>
+          <button type="button" class="attr-option" id="optAttrSinglePath" onclick="toggleSinglePathMode(event)" role="menuitemcheckbox" aria-checked="false">
+            <span class="radio-dot"></span>
+            <span>1 path</span>
+          </button>
         </div>
       </div>
 
@@ -1876,6 +1880,7 @@
     };
     let showWeights = true;
     let showNodes = true;
+    let singlePathOnly = false;
     let activePathId = 'ALL';
     let startNodeId = 'V1';
     let endNodeId = 'V13';
@@ -1955,6 +1960,7 @@
           activePathId,
           travelMode,
           geometryMode,
+          singlePathOnly,
           activePathPalette
         };
         localStorage.setItem(GRAPH_STATE_STORAGE_KEY, JSON.stringify(payload));
@@ -1990,6 +1996,7 @@
           travelMode = parsed.travelMode;
         }
         geometryMode = parsed.geometryMode === 'straight' ? 'straight' : 'road';
+        singlePathOnly = Boolean(parsed.singlePathOnly);
         if (Array.isArray(parsed.activePathPalette) && parsed.activePathPalette.length > 0) {
           activePathPalette = parsed.activePathPalette;
         }
@@ -2367,8 +2374,8 @@
         }
       });
 
-      // 1. Jika sedang fokus 1 path, gambar terlebih dahulu path lainnya dengan warna redup yang tetap jelas terlihat (tanpa atribut/label)
-      if (isSingleFocus) {
+      // 1. Jika sedang fokus 1 path dan mode 1 path tidak menyembunyikan path lain, gambar path lainnya dengan warna redup
+      if (isSingleFocus && !singlePathOnly) {
         predefinedPaths
           .filter(p => p.id !== activePathId)
           .forEach(p => {
@@ -2936,7 +2943,9 @@
     }
 
     function showAllPaths() {
+      singlePathOnly = false;
       activePathId = 'ALL';
+      syncAttrOptionsUI();
       renderSidebarAndTables();
       renderMapGraph();
     }
@@ -3036,31 +3045,51 @@
     function updateAttrDropdownButtonState() {
       const btn = document.getElementById('btnAttrDropdown');
       if (btn) {
-        btn.classList.toggle('active', showWeights || showNodes);
+        btn.classList.toggle('active', showWeights || showNodes || singlePathOnly);
       }
+    }
+
+    function syncAttrOptionsUI() {
+      const optW = document.getElementById('optAttrWeights');
+      if (optW) {
+        optW.classList.toggle('checked', showWeights);
+        optW.setAttribute('aria-checked', showWeights ? 'true' : 'false');
+      }
+      const optN = document.getElementById('optAttrNodes');
+      if (optN) {
+        optN.classList.toggle('checked', showNodes);
+        optN.setAttribute('aria-checked', showNodes ? 'true' : 'false');
+      }
+      const optS = document.getElementById('optAttrSinglePath');
+      if (optS) {
+        optS.classList.toggle('checked', singlePathOnly);
+        optS.setAttribute('aria-checked', singlePathOnly ? 'true' : 'false');
+      }
+      updateAttrDropdownButtonState();
     }
 
     function toggleWeightLabels(ev) {
       if (ev) ev.stopPropagation();
       showWeights = !showWeights;
-      const opt = document.getElementById('optAttrWeights');
-      if (opt) {
-        opt.classList.toggle('checked', showWeights);
-        opt.setAttribute('aria-checked', showWeights ? 'true' : 'false');
-      }
-      updateAttrDropdownButtonState();
+      syncAttrOptionsUI();
       renderMapGraph();
     }
 
     function toggleNodeMarkers(ev) {
       if (ev) ev.stopPropagation();
       showNodes = !showNodes;
-      const opt = document.getElementById('optAttrNodes');
-      if (opt) {
-        opt.classList.toggle('checked', showNodes);
-        opt.setAttribute('aria-checked', showNodes ? 'true' : 'false');
+      syncAttrOptionsUI();
+      renderMapGraph();
+    }
+
+    function toggleSinglePathMode(ev) {
+      if (ev) ev.stopPropagation();
+      singlePathOnly = !singlePathOnly;
+      if (singlePathOnly && activePathId === 'ALL' && predefinedPaths.length > 0) {
+        activePathId = predefinedPaths[0].id;
       }
-      updateAttrDropdownButtonState();
+      syncAttrOptionsUI();
+      renderSidebarAndTables();
       renderMapGraph();
     }
 
@@ -3807,6 +3836,7 @@
       if (loadGraphState()) {
         updateModeButtonsUI();
         updateEndpointsButtonUI();
+        syncAttrOptionsUI();
         renderSidebarAndTables();
         renderMapGraph();
         return;

@@ -1558,7 +1558,6 @@
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Alur simpul</th>
                 <th class="text-right">Jarak</th>
                 <th class="text-right">Estimasi</th>
               </tr>
@@ -2825,7 +2824,6 @@
         return `
           <tr style="cursor:pointer;" onclick="selectPath('${p.id}')">
             <td class="mono"><strong style="color:${p.color}">${p.id}</strong></td>
-            <td class="mono">${p.nodes.join(' → ')}</td>
             <td class="num text-right"><strong>${d.totalWeight} km</strong></td>
             <td class="num text-right" style="color:var(--text-secondary);">${d.formattedEta}</td>
           </tr>

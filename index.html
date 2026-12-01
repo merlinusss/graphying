@@ -1306,6 +1306,63 @@
       transform: scale(1.18);
     }
 
+    .graph-node-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .graph-node-name {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text-primary);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-family: 'Atkinson Hyperlegible', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+      max-width: 185px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .node-name-input {
+      width: 100%;
+      min-width: 120px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: inherit;
+      padding: 4px 6px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .node-name-input:hover {
+      border-color: var(--border-default);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .node-name-input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      background: var(--bg-surface);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
     .node-label-tooltip {
       background: var(--bg-surface) !important;
       border: 1px solid var(--border-default) !important;
@@ -1416,25 +1473,25 @@
       </div>
     </div>
 
-    <div class="top-controls" role="toolbar" aria-label="Kontrol Visualisasi Peta">
+    <div class="top-controls" role="toolbar" aria-label="Kontrol visualisasi peta">
       <div class="rotate-control-wrap" id="rotateControlWrap">
-        <button type="button" class="rotate-toggle-btn" id="btnToggleRotate" onclick="toggleRotatePopover(event)" title="Rotasi Peta" aria-label="Rotasi Peta" aria-expanded="false">
+        <button type="button" class="rotate-toggle-btn" id="btnToggleRotate" onclick="toggleRotatePopover(event)" title="Rotasi peta" aria-label="Rotasi peta" aria-expanded="false">
           <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
         </button>
         <div class="rotate-popover" id="rotatePopover" onclick="event.stopPropagation()">
           <div class="rotate-popover-header">
-            <span>Rotasi Peta</span>
+            <span>Rotasi peta</span>
             <span class="mono" id="mapRotateValue" style="color:var(--text-primary);font-variant-numeric:tabular-nums;">0°</span>
           </div>
           <input type="range" id="mapRotateSlider" class="rotate-slider" min="-180" max="180" step="1" value="0" oninput="setMapRotation(this.value)" aria-label="Sudut rotasi peta" />
         </div>
       </div>
 
-      <div class="segmented-control" role="group" aria-label="Mode Geometri Garis Edge">
-        <button type="button" class="seg-btn active" id="btnModeRoad" onclick="setGeometryMode('road')" title="Rute Motor" aria-label="Rute Motor">
+      <div class="segmented-control" role="group" aria-label="Mode geometri garis edge">
+        <button type="button" class="seg-btn active" id="btnModeRoad" onclick="setGeometryMode('road')" title="Rute motor" aria-label="Rute motor">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2l2 5.5M5.5 17.5L9 11h5l2 6.5M9 11L7 7h3"/></svg>
         </button>
-        <button type="button" class="seg-btn" id="btnModeStraight" onclick="setGeometryMode('straight')" title="Graf Garis Lurus" aria-label="Graf Garis Lurus">
+        <button type="button" class="seg-btn" id="btnModeStraight" onclick="setGeometryMode('straight')" title="Graf garis lurus" aria-label="Graf garis lurus">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><line x1="6.5" y1="17.5" x2="17.5" y2="6.5"/></svg>
         </button>
       </div>
@@ -1459,24 +1516,24 @@
 
       <button type="button" class="btn" onclick="showAllPaths()">
         <svg class="icon" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-        Semua Path
+        Semua path
       </button>
 
       <button type="button" class="btn btn-primary" onclick="runDijkstraHighlight()">
         <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        Rute Terpendek
+        Rute terpendek
       </button>
     </div>
   </header>
 
   <div class="workspace">
     <!-- Fixed Left Icon-Only Sidebar Toggle -->
-    <button type="button" class="sidebar-pin-toggle" id="btnPinToggleSidebar" onclick="toggleSidebar()" title="Buka / Tutup Panel Sidebar" aria-label="Buka atau Tutup Panel Sidebar" aria-expanded="true">
+    <button type="button" class="sidebar-pin-toggle" id="btnPinToggleSidebar" onclick="toggleSidebar()" title="Buka / tutup panel sidebar" aria-label="Buka atau tutup panel sidebar" aria-expanded="true">
       <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
     </button>
 
     <!-- Left Sidebar -->
-    <aside class="sidebar" id="appSidebar" aria-label="Panel Data Graf dan Rute">
+    <aside class="sidebar" id="appSidebar" aria-label="Panel data graf dan rute">
       <div class="tabs" role="tablist">
         <button type="button" role="tab" aria-selected="true" class="tab-btn active" onclick="switchTab('table')">Tabel graf</button>
         <button type="button" role="tab" aria-selected="false" class="tab-btn" onclick="switchTab('custom')">Path custom</button>
@@ -1487,7 +1544,7 @@
         <div class="table-group">
           <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
             <h2 style="margin-bottom: 0;">Perbandingan path</h2>
-            <button type="button" class="icon-only-btn" onclick="openPathColorsModal()" title="Ubah Warna Path" aria-label="Ubah Warna Path">
+            <button type="button" class="icon-only-btn" onclick="openPathColorsModal()" title="Ubah warna path" aria-label="Ubah warna path">
               <svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             </button>
           </div>
@@ -1495,7 +1552,7 @@
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Alur Simpul</th>
+                <th>Alur simpul</th>
                 <th class="text-right">Jarak</th>
               </tr>
             </thead>
@@ -1509,7 +1566,7 @@
             <thead>
               <tr>
                 <th>Simpul</th>
-                <th>Nama Lokasi</th>
+                <th>Nama lokasi</th>
                 <th class="text-right">Koordinat</th>
               </tr>
             </thead>
@@ -1523,7 +1580,7 @@
             <thead>
               <tr>
                 <th>Sisi</th>
-                <th>Ruas Jalan</th>
+                <th>Ruas jalan</th>
                 <th class="text-right">Bobot</th>
               </tr>
             </thead>
@@ -1535,21 +1592,21 @@
       <!-- TAB 2: CUSTOM BUILDER -->
       <div class="tab-content" id="tab-custom" role="tabpanel">
         <section class="form-section">
-          <h2>Rute Custom (Hulu → Hilir)</h2>
-          <p>Pilih 2 titik di peta untuk Simpul Hulu &amp; Hilir, lalu cari 5 path alternatif.</p>
+          <h2>Rute custom (hulu → hilir)</h2>
+          <p>Pilih 2 titik di peta untuk simpul hulu &amp; hilir, lalu cari 5 path alternatif.</p>
 
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <button type="button" class="btn btn-primary" id="btnAddEndpoints" onclick="toggleAddEndpointsMode()" style="width: 100%; justify-content: center;">
               <svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M8.5 15.5L15.5 8.5"/></svg>
-              Tambah Simpul Hulu &amp; Hilir
+              Tambah simpul hulu &amp; hilir
             </button>
             <button type="button" class="btn btn-primary" id="btnFind5Paths" onclick="findFiveAlternativePaths()" style="width: 100%; justify-content: center;">
               <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              Cari 5 Path Alternatif
+              Cari 5 path alternatif
             </button>
             <button type="button" class="btn" id="btnResetGraph" onclick="resetGraph()" style="width: 100%; justify-content: center; border-color: rgba(239, 68, 68, 0.35); color: #fca5a5;">
               <svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-              Reset Graf
+              Reset graf
             </button>
           </div>
         </section>
@@ -1557,17 +1614,17 @@
     </aside>
 
     <!-- Zoom In / Out (hanya tampil saat sidebar ditutup) -->
-    <div class="map-zoom-controls" id="mapZoomGroup" role="group" aria-label="Kontrol Zoom Peta">
-      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(0.25)" title="Perbesar Peta (+0.25)" aria-label="Perbesar Peta">
+    <div class="map-zoom-controls" id="mapZoomGroup" role="group" aria-label="Kontrol zoom peta">
+      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(0.25)" title="Perbesar peta (+0.25)" aria-label="Perbesar peta">
         <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
-      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(-0.25)" title="Perkecil Peta (-0.25)" aria-label="Perkecil Peta">
+      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(-0.25)" title="Perkecil peta (-0.25)" aria-label="Perkecil peta">
         <svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
     </div>
 
     <!-- Map Area -->
-    <main class="map-wrapper" aria-label="Peta Graf Kota Medan">
+    <main class="map-wrapper" aria-label="Peta graf Kota Medan">
       <div id="map"></div>
       <button type="button" class="map-compass" id="mapCompass" onclick="setMapRotation(0)" title="Kompas (Klik untuk reset Utara 0°)" aria-label="Kompas arah Utara">
         <svg id="mapCompassNeedle" class="map-compass-needle" viewBox="0 0 32 32">
@@ -1583,7 +1640,7 @@
   <div id="pathColorsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="colorModalTitle" onclick="if (event.target === this) closePathColorsModal()">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 id="colorModalTitle">Ubah Warna Path</h3>
+        <h3 id="colorModalTitle">Ubah warna path</h3>
         <button type="button" class="icon-only-btn" onclick="closePathColorsModal()" aria-label="Tutup modal">
           <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -1591,7 +1648,7 @@
       <div id="pathColorRows"></div>
       <div style="display: flex; gap: 8px; margin-top: 16px;">
         <button type="button" class="btn" onclick="resetPathColorsDefault()" style="flex: 1; justify-content: center;">Reset</button>
-        <button type="button" class="btn btn-primary" onclick="savePathColorsModal()" style="flex: 1.4; justify-content: center;">Simpan Warna</button>
+        <button type="button" class="btn btn-primary" onclick="savePathColorsModal()" style="flex: 1.4; justify-content: center;">Simpan warna</button>
       </div>
     </div>
   </div>
@@ -2247,9 +2304,14 @@
           else if (isSingleFocus && activeNodeSet.has(n.id)) extraClass = 'node-active';
           if (selectedVertexId === n.id) extraClass += ' node-selected';
 
+          const safeName = escapeHtml((n.name || '').trim());
+          const nameBadge = safeName
+            ? `<div class="graph-node-name">${safeName}</div>`
+            : '';
+
           const icon = L.divIcon({
             className: '',
-            html: `<div class="graph-node-marker ${extraClass}">${n.id}</div>`,
+            html: `<div class="graph-node-wrap" data-node-id="${escapeHtml(n.id)}">${nameBadge}<div class="graph-node-marker ${extraClass}">${escapeHtml(n.id)}</div></div>`,
             iconSize: n.role === 'mid' ? [30, 30] : [36, 36],
             iconAnchor: n.role === 'mid' ? [15, 15] : [18, 18]
           });
@@ -2258,10 +2320,10 @@
             icon,
             draggable: true
           })
-            .bindTooltip(`${n.id}: ${n.name} (Klik lalu tekan Delete untuk hapus · Geser untuk pindah)`, {
+            .bindTooltip(`${escapeHtml(n.id)}: ${safeName || 'Tanpa nama'} (Klik lalu tekan Delete untuk hapus · Geser untuk pindah)`, {
               permanent: false,
-              direction: 'top',
-              offset: [0, -14],
+              direction: 'bottom',
+              offset: [0, 14],
               className: 'node-label-tooltip'
             })
             .addTo(nodesLayer);
@@ -2625,8 +2687,21 @@
       const nodesTbody = document.querySelector('#nodesTable tbody');
       nodesTbody.innerHTML = nodes.map(n => `
         <tr>
-          <td class="mono"><strong style="color:var(--accent)">${n.id}</strong></td>
-          <td>${n.name}</td>
+          <td class="mono"><strong style="color:var(--accent)">${escapeHtml(n.id)}</strong></td>
+          <td>
+            <input
+              type="text"
+              class="node-name-input"
+              value="${escapeHtml(n.name)}"
+              data-node-id="${escapeHtml(n.id)}"
+              aria-label="Nama lokasi ${escapeHtml(n.id)}"
+              placeholder="Nama lokasi..."
+              onfocus="onNodeNameFocus(this)"
+              oninput="onNodeNameInput('${escapeHtml(n.id)}', this.value)"
+              onblur="onNodeNameBlur('${escapeHtml(n.id)}', this)"
+              onkeydown="onNodeNameKeyDown(event, '${escapeHtml(n.id)}', this)"
+            />
+          </td>
           <td class="num text-right" style="font-size:12.5px;color:var(--text-secondary);">${n.lat.toFixed(4)}, ${n.lng.toFixed(4)}</td>
         </tr>
       `).join('');
@@ -2657,6 +2732,55 @@
     /********************************************************************
      * 7. INTERAKSI PENGGUNA
      ********************************************************************/
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function onNodeNameFocus(inputEl) {
+      inputEl.dataset.prevValue = inputEl.value;
+    }
+
+    function onNodeNameInput(nodeId, value) {
+      const node = getNode(nodeId);
+      if (!node) return;
+      node.name = value;
+      renderMapGraph();
+    }
+
+    function onNodeNameBlur(nodeId, inputEl) {
+      const node = getNode(nodeId);
+      if (!node) return;
+      const trimmed = inputEl.value.trim();
+      node.name = trimmed || `Simpul ${node.id}`;
+      inputEl.value = node.name;
+      renderMapGraph();
+      // Tunda render tabel agar fokus ke input lain tidak terpotong
+      setTimeout(() => {
+        const active = document.activeElement;
+        if (!active || !active.classList.contains('node-name-input')) {
+          renderSidebarAndTables();
+        }
+      }, 0);
+    }
+
+    function onNodeNameKeyDown(ev, nodeId, inputEl) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        inputEl.blur();
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        const prev = inputEl.dataset.prevValue ?? '';
+        inputEl.value = prev;
+        onNodeNameInput(nodeId, prev);
+        inputEl.blur();
+      }
+    }
+
     function selectPath(pathId) {
       activePathId = pathId;
       renderSidebarAndTables();
@@ -2741,12 +2865,12 @@
 
     function runDijkstraHighlight() {
       if (!startNodeId || !endNodeId || !getNode(startNodeId) || !getNode(endNodeId)) {
-        showCustomFeedback('Tentukan Simpul Hulu dan Simpul Hilir terlebih dahulu.', 'error');
+        showCustomFeedback('Tentukan simpul hulu dan simpul hilir terlebih dahulu.', 'error');
         return;
       }
       const res = runDijkstra(startNodeId, endNodeId);
       if (!res.path || res.path.length < 2) {
-        showCustomFeedback('Tidak ditemukan jalur antara Simpul Hulu dan Hilir.', 'error');
+        showCustomFeedback('Tidak ditemukan jalur antara simpul hulu dan hilir.', 'error');
         return;
       }
       const key = res.path.join('->');
@@ -2941,16 +3065,16 @@
       if (endpointPlacementStep === 1) {
         btn.classList.remove('btn-primary');
         btn.classList.add('btn-warning');
-        btn.textContent = 'Klik Peta: Tentukan Simpul Hulu (1/2)...';
+        btn.textContent = 'Klik peta: tentukan simpul hulu (1/2)...';
       } else if (endpointPlacementStep === 2) {
         btn.classList.remove('btn-primary');
         btn.classList.add('btn-warning');
-        btn.textContent = 'Klik Peta: Tentukan Simpul Hilir (2/2)...';
+        btn.textContent = 'Klik peta: tentukan simpul hilir (2/2)...';
       } else {
         btn.classList.remove('btn-warning');
         const hasEndpoints = Boolean(startNodeId && endNodeId && getNode(startNodeId) && getNode(endNodeId));
         btn.classList.toggle('btn-primary', !hasEndpoints);
-        btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M8.5 15.5L15.5 8.5"/></svg> Tambah Simpul Hulu &amp; Hilir';
+        btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M8.5 15.5L15.5 8.5"/></svg> Tambah simpul hulu &amp; hilir';
       }
     }
 
@@ -2982,7 +3106,7 @@
       endpointPlacementStep = endpointPlacementStep === 0 ? 1 : 0;
       updateEndpointsButtonUI();
       if (endpointPlacementStep === 1) {
-        showCustomFeedback('Langkah 1/2: Klik titik lokasi Simpul Hulu (Start) di peta.', 'success');
+        showCustomFeedback('Langkah 1/2: klik titik lokasi simpul hulu (start) di peta.', 'success');
       }
     }
 
@@ -2996,7 +3120,7 @@
         clearGraphState();
         nodes.push({
           id: 'V1',
-          name: 'Simpul Hulu (Titik Awal)',
+          name: 'Simpul hulu (titik awal)',
           lat,
           lng,
           role: 'start'
@@ -3007,7 +3131,7 @@
         updateEndpointsButtonUI();
         renderSidebarAndTables();
         renderMapGraph();
-        showCustomFeedback('Simpul Hulu (V1) dipasang. Langkah 2/2: Klik titik lokasi Simpul Hilir (End) di peta.', 'success');
+        showCustomFeedback('Simpul hulu (V1) dipasang. Langkah 2/2: klik titik lokasi simpul hilir (end) di peta.', 'success');
         return;
       }
 
@@ -3020,7 +3144,7 @@
         }
         const hilir = {
           id: 'V2',
-          name: 'Simpul Hilir (Titik Akhir)',
+          name: 'Simpul hilir (titik akhir)',
           lat,
           lng,
           role: 'end'
@@ -3042,12 +3166,12 @@
         updateEndpointsButtonUI();
         renderSidebarAndTables();
         renderMapGraph();
-        showCustomFeedback('Menarik rute jalan nyata terpendek antara Hulu dan Hilir...', 'success');
+        showCustomFeedback('Menarik rute jalan nyata terpendek antara hulu dan hilir...', 'success');
 
         await fetchEdgeRoadGeometry(mainEdge, true);
         renderSidebarAndTables();
         renderMapGraph();
-        showCustomFeedback('2 simpul Hulu & Hilir terhubung (1 sisi). Klik "Cari 5 Path Alternatif" untuk mencari 5 rute.', 'success');
+        showCustomFeedback('2 simpul hulu & hilir terhubung (1 sisi). Klik "Cari 5 path alternatif" untuk mencari 5 rute.', 'success');
       }
     });
 
@@ -3186,7 +3310,7 @@
       const hulu = startNodeId ? getNode(startNodeId) : null;
       const hilir = endNodeId ? getNode(endNodeId) : null;
       if (!hulu || !hilir) {
-        showCustomFeedback('Tambahkan Simpul Hulu dan Simpul Hilir terlebih dahulu.', 'error');
+        showCustomFeedback('Tambahkan simpul hulu dan simpul hilir terlebih dahulu.', 'error');
         return;
       }
 
@@ -3196,7 +3320,7 @@
       const btnFind = document.getElementById('btnFind5Paths');
       if (btnFind) {
         btnFind.disabled = true;
-        btnFind.textContent = 'Mencari 5 Path Alternatif...';
+        btnFind.textContent = 'Mencari 5 path alternatif...';
       }
       showCustomFeedback('Mencari 5 rute alternatif cerdas...', 'success');
 
@@ -3211,8 +3335,8 @@
               predefinedPaths.push({
                 id: `P${idx + 1}`,
                 name: idx === 0
-                  ? `Path 1: Jalur Terpendek (${yp.path.join(' → ')})`
-                  : `Path ${idx + 1}: Alternatif (${yp.path.join(' → ')})`,
+                  ? `Path 1: jalur terpendek (${yp.path.join(' → ')})`
+                  : `Path ${idx + 1}: alternatif (${yp.path.join(' → ')})`,
                 color: palette[idx % palette.length],
                 description: `Rute hasil Yen's K-Shortest Paths (${yp.distance} km).`,
                 nodes: yp.path
@@ -3398,8 +3522,8 @@
           predefinedPaths.push({
             id: pId,
             name: idx === 0
-              ? `Path 1: Jalur Terpendek (${pathNodeObjs.map(n => n.id).join(' → ')})`
-              : `Path ${idx + 1}: Alternatif (${pathNodeObjs.map(n => n.id).join(' → ')})`,
+              ? `Path 1: jalur terpendek (${pathNodeObjs.map(n => n.id).join(' → ')})`
+              : `Path ${idx + 1}: alternatif (${pathNodeObjs.map(n => n.id).join(' → ')})`,
             color,
             description: `Rute 5 simpul (${pathNodeObjs.map(n => n.id).join(' → ')}).`,
             nodes: pathNodeObjs.map(n => n.id)
@@ -3414,7 +3538,7 @@
       } finally {
         isSearchingPaths = false;
         if (btnFind) {
-          btnFind.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Cari 5 Path Alternatif';
+          btnFind.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Cari 5 path alternatif';
           btnFind.disabled = !(startNodeId && endNodeId && getNode(startNodeId) && getNode(endNodeId));
         }
       }

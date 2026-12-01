@@ -1,2 +1,5 @@
 node_modules
 dist
+.codegraph
+graphify-out
+AGENTS.md

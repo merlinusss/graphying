@@ -1940,6 +1940,69 @@
       } catch (e) {}
     }
 
+    const GRAPH_STATE_STORAGE_KEY = 'grafmaps_medan_graph_state_v1';
+    let isRestoringGraphState = false;
+    let saveGraphStateTimer = null;
+
+    function saveGraphState() {
+      if (isRestoringGraphState) return;
+      try {
+        const payload = {
+          nodes,
+          edges,
+          predefinedPaths,
+          startNodeId,
+          endNodeId,
+          activePathId,
+          travelMode,
+          geometryMode,
+          activePathPalette
+        };
+        localStorage.setItem(GRAPH_STATE_STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function scheduleSaveGraphState() {
+      if (isRestoringGraphState) return;
+      clearTimeout(saveGraphStateTimer);
+      saveGraphStateTimer = setTimeout(saveGraphState, 250);
+    }
+
+    function loadGraphState() {
+      try {
+        const raw = localStorage.getItem(GRAPH_STATE_STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.nodes) || parsed.nodes.length === 0) return false;
+        if (!Array.isArray(parsed.edges) || !Array.isArray(parsed.predefinedPaths)) return false;
+
+        isRestoringGraphState = true;
+        nodes.length = 0;
+        edges.length = 0;
+        predefinedPaths.length = 0;
+        parsed.nodes.forEach(n => nodes.push(n));
+        parsed.edges.forEach(e => edges.push(e));
+        parsed.predefinedPaths.forEach(p => predefinedPaths.push(p));
+
+        startNodeId = parsed.startNodeId ?? null;
+        endNodeId = parsed.endNodeId ?? null;
+        activePathId = parsed.activePathId || 'ALL';
+        if (parsed.travelMode && TRAVEL_MODE_CONFIG[parsed.travelMode]) {
+          travelMode = parsed.travelMode;
+        }
+        geometryMode = parsed.geometryMode === 'straight' ? 'straight' : 'road';
+        if (Array.isArray(parsed.activePathPalette) && parsed.activePathPalette.length > 0) {
+          activePathPalette = parsed.activePathPalette;
+        }
+        edgeRoadGeometryCache = geometryCachesByMode[travelMode];
+        return true;
+      } catch (e) {
+        return false;
+      } finally {
+        isRestoringGraphState = false;
+      }
+    }
+
     const baseGraphLayer = L.layerGroup().addTo(map);
     const activePathsLayer = L.layerGroup().addTo(map);
     const weightLabelsLayer = L.layerGroup().addTo(map);
@@ -2812,6 +2875,7 @@
       if (btnAdd && endpointPlacementStep === 0) {
         btnAdd.classList.toggle('btn-primary', !hasEndpoints);
       }
+      saveGraphState();
     }
 
     /********************************************************************
@@ -2835,6 +2899,7 @@
       if (!node) return;
       node.name = value;
       renderMapGraph();
+      scheduleSaveGraphState();
     }
 
     function onNodeNameBlur(nodeId, inputEl) {
@@ -3238,6 +3303,9 @@
       updateEndpointsButtonUI();
       renderSidebarAndTables();
       renderMapGraph();
+      try {
+        localStorage.removeItem(GRAPH_STATE_STORAGE_KEY);
+      } catch (e) {}
       showCustomFeedback('Graf berhasil direset.', 'success');
     }
 
@@ -3736,8 +3804,15 @@
       showCustomFeedback('Warna path berhasil diperbarui.', 'success');
     }
 
-    // Demo otomatis saat halaman dibuka: Pulo Brayan -> Politeknik Negeri Medan (Polmed)
+    // Muat state tersimpan jika ada, atau jalankan demo Pulo Brayan -> Politeknik Negeri Medan (Polmed)
     (function initBrayanPolmedDemo() {
+      if (loadGraphState()) {
+        updateModeButtonsUI();
+        updateEndpointsButtonUI();
+        renderSidebarAndTables();
+        renderMapGraph();
+        return;
+      }
       clearGraphState();
       nodes.push(
         { id: 'V1', name: 'Simpang Pulo Brayan (Hulu)', lat: 3.6285, lng: 98.6696, role: 'start' },

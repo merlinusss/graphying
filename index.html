@@ -414,6 +414,50 @@
       color: var(--accent);
     }
 
+    .map-zoom-btn.active {
+      background: var(--bg-active);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Sembunyikan Header / Judul & Toolbar Atas */
+    body.header-hidden header {
+      display: none;
+    }
+
+    body.header-hidden .workspace {
+      height: 100vh;
+    }
+
+    .header-restore-btn {
+      display: none;
+      position: absolute;
+      top: 8px;
+      left: 390px;
+      z-index: 860;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .header-restore-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    body.header-hidden:not(.focus-mode) #appSidebar:not(.collapsed) ~ .header-restore-btn {
+      display: inline-flex;
+    }
+
     .tabs {
       display: flex;
       align-items: center;
@@ -1491,8 +1535,8 @@
 
     .edge-weight-label {
       display: inline-block;
-      transform: scale(var(--map-label-scale, 1));
-      transform-origin: center center;
+      transform: translate(-50%, 10px) scale(var(--map-label-scale, 1));
+      transform-origin: top center;
       background: var(--bg-surface);
       border: 1px solid var(--border-default);
       color: var(--text-primary);
@@ -1685,6 +1729,10 @@
             <span class="radio-dot"></span>
             <span>1 path</span>
           </button>
+          <button type="button" class="attr-option checked" id="optAttrMultiColor" onclick="toggleMultiColorSegments(event)" role="menuitemcheckbox" aria-checked="true">
+            <span class="radio-dot"></span>
+            <span>Warna tiap ruas</span>
+          </button>
         </div>
       </div>
 
@@ -1705,6 +1753,10 @@
 
       <button type="button" class="rotate-toggle-btn" id="btnFocusMode" onclick="toggleFocusMode()" title="Mode fokus layar penuh (F)" aria-label="Mode fokus layar penuh" aria-pressed="false">
         <svg class="icon" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+
+      <button type="button" class="rotate-toggle-btn" id="btnHideHeader" onclick="toggleHeaderVisibility()" title="Sembunyikan judul & toolbar atas" aria-label="Sembunyikan judul dan toolbar atas" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
       </button>
     </div>
   </header>
@@ -1818,7 +1870,14 @@
       <button type="button" class="map-zoom-btn" onclick="zoomMapStep(-0.25)" title="Perkecil peta (-0.25)" aria-label="Perkecil peta">
         <svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
+      <button type="button" class="map-zoom-btn" id="btnToggleHeaderMap" onclick="toggleHeaderVisibility()" title="Sembunyikan judul & toolbar atas" aria-label="Tampilkan atau sembunyikan judul dan toolbar atas" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+      </button>
     </div>
+
+    <button type="button" class="header-restore-btn" id="btnRestoreHeaderSidebarOpen" onclick="toggleHeaderVisibility()" title="Tampilkan judul & toolbar atas" aria-label="Tampilkan judul dan toolbar atas">
+      <svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
 
     <!-- Map Area -->
     <main class="map-wrapper" aria-label="Peta graf Kota Medan">
@@ -1967,8 +2026,8 @@
 
     function getMapLabelScale() {
       const z = map.getZoom();
-      const raw = Math.pow(2, (13 - z) * 0.6);
-      return Math.min(1.85, Math.max(0.38, raw));
+      const raw = Math.pow(2, (13 - z) * 0.5);
+      return Math.min(1.5, Math.max(0.7, raw));
     }
 
     function updateMapLabelScale() {
@@ -2155,6 +2214,20 @@
 
     const customTextBoxes = [];
 
+    const SEGMENT_10_COLORS = [
+      '#ef4444', // Merah
+      '#3b82f6', // Biru
+      '#eab308', // Kuning
+      '#a855f7', // Ungu
+      '#f97316', // Orange
+      '#22c55e', // Hijau
+      '#ec4899', // Pink
+      '#92400e', // Coklat
+      '#4f46e5', // Nila
+      '#94a3b8'  // Abu-abu
+    ];
+    let multiColorSegments = true;
+
     function saveGraphState() {
       if (isRestoringGraphState) return;
       try {
@@ -2169,6 +2242,7 @@
           travelMode,
           geometryMode,
           singlePathOnly,
+          multiColorSegments,
           activePathPalette
         };
         localStorage.setItem(GRAPH_STATE_STORAGE_KEY, JSON.stringify(payload));
@@ -2220,6 +2294,9 @@
         }
         geometryMode = parsed.geometryMode === 'straight' ? 'straight' : 'road';
         singlePathOnly = Boolean(parsed.singlePathOnly);
+        if (typeof parsed.multiColorSegments === 'boolean') {
+          multiColorSegments = parsed.multiColorSegments;
+        }
         if (Array.isArray(parsed.activePathPalette) && parsed.activePathPalette.length > 0) {
           activePathPalette = parsed.activePathPalette;
         }
@@ -2829,8 +2906,8 @@
           const labelIcon = L.divIcon({
             className: '',
             html: `<span class="edge-weight-label">${e.weight} km</span>`,
-            iconSize: [52, 18],
-            iconAnchor: [26, 9]
+            iconSize: null,
+            iconAnchor: [0, 0]
           });
           L.marker(midLatLng, { icon: labelIcon, interactive: false }).addTo(weightLabelsLayer);
         }
@@ -2860,7 +2937,9 @@
         : predefinedPaths.filter(p => p.id === activePathId);
 
       pathsToRender.forEach(p => {
-        if (isSingleFocus) {
+        const usePerSegmentColor = isSingleFocus && multiColorSegments;
+
+        if (isSingleFocus && !usePerSegmentColor) {
           const fullCoords = [];
           for (let i = 0; i < p.nodes.length - 1; i++) {
             fullCoords.push(...getEdgeCoords(p.nodes[i], p.nodes[i + 1]));
@@ -2879,9 +2958,21 @@
           const v = p.nodes[i + 1];
           const segCoords = getEdgeCoords(u, v);
           const segEdge = getEdge(u, v);
+          const segColor = usePerSegmentColor
+            ? SEGMENT_10_COLORS[i % SEGMENT_10_COLORS.length]
+            : p.color;
+
+          if (usePerSegmentColor) {
+            L.polyline(segCoords, {
+              color: segColor,
+              weight: 11,
+              opacity: 0.24,
+              interactive: false
+            }).addTo(activePathsLayer);
+          }
 
           const segPoly = L.polyline(segCoords, {
-            color: p.color,
+            color: segColor,
             weight: isSingleFocus ? 6 : 4.5,
             opacity: isSingleFocus ? 1 : 0.88
           }).addTo(activePathsLayer);
@@ -3529,7 +3620,20 @@
         optS.classList.toggle('checked', singlePathOnly);
         optS.setAttribute('aria-checked', singlePathOnly ? 'true' : 'false');
       }
+      const optM = document.getElementById('optAttrMultiColor');
+      if (optM) {
+        optM.classList.toggle('checked', multiColorSegments);
+        optM.setAttribute('aria-checked', multiColorSegments ? 'true' : 'false');
+      }
       updateAttrDropdownButtonState();
+    }
+
+    function toggleMultiColorSegments(ev) {
+      if (ev) ev.stopPropagation();
+      multiColorSegments = !multiColorSegments;
+      syncAttrOptionsUI();
+      renderMapGraph();
+      scheduleSaveGraphState();
     }
 
     function toggleWeightLabels(ev) {
@@ -3744,6 +3848,30 @@
     }
 
     let isFocusMode = false;
+    let isHeaderHidden = false;
+
+    function toggleHeaderVisibility(forceState = null) {
+      isHeaderHidden = typeof forceState === 'boolean' ? forceState : !isHeaderHidden;
+      document.body.classList.toggle('header-hidden', isHeaderHidden);
+
+      const btnHeader = document.getElementById('btnHideHeader');
+      if (btnHeader) btnHeader.setAttribute('aria-pressed', isHeaderHidden ? 'true' : 'false');
+
+      const btnMap = document.getElementById('btnToggleHeaderMap');
+      if (btnMap) {
+        btnMap.classList.toggle('active', isHeaderHidden);
+        btnMap.setAttribute('aria-pressed', isHeaderHidden ? 'true' : 'false');
+        btnMap.title = isHeaderHidden ? 'Tampilkan judul & toolbar atas' : 'Sembunyikan judul & toolbar atas';
+        btnMap.innerHTML = isHeaderHidden
+          ? '<svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>'
+          : '<svg class="icon" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>';
+      }
+
+      if (typeof map !== 'undefined' && map) {
+        requestAnimationFrame(() => map.invalidateSize());
+        setTimeout(() => map.invalidateSize(), 180);
+      }
+    }
 
     function applyFocusModeUI(active) {
       isFocusMode = active;

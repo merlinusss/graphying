@@ -1351,12 +1351,11 @@
       transform: translate(-50%, -50%);
       display: inline-flex;
       align-items: center;
-      gap: 4px;
       background: rgba(15, 23, 42, 0.92);
       color: var(--text-primary);
       border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 6px;
-      padding: 3px 10px 3px 6px;
+      padding: 3px 8px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
       cursor: grab;
       user-select: none;
@@ -1364,53 +1363,45 @@
     }
 
     .map-textbox-card:hover {
-      border-color: rgba(148, 163, 184, 0.6);
+      border-color: rgba(148, 163, 184, 0.65);
     }
 
-    .map-textbox-card:focus-within {
+    .map-textbox-card.is-editing {
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22), 0 4px 12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25), 0 4px 12px rgba(0, 0, 0, 0.5);
+      cursor: text;
     }
 
-    .map-textbox-card:active {
+    .map-textbox-card:not(.is-editing):active {
       cursor: grabbing;
     }
 
-    .map-textbox-grip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-muted);
-      flex-shrink: 0;
-      opacity: 0.65;
-      cursor: grab;
-    }
-
-    .map-textbox-card:hover .map-textbox-grip {
-      opacity: 1;
-      color: var(--text-secondary);
-    }
-
     .map-textbox-input {
-      width: 120px;
-      min-width: 52px;
+      width: 96px;
+      min-width: 36px;
       max-width: 520px;
       height: 18px;
       min-height: 18px;
-      max-height: 360px;
       background: transparent;
       border: none;
       outline: none;
       resize: none;
-      overflow-y: auto;
+      overflow: hidden;
       color: var(--text-primary);
       font-family: 'Atkinson Hyperlegible', sans-serif;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       line-height: 1.3;
       padding: 0;
       margin: 0;
+      pointer-events: none;
+      cursor: grab;
+    }
+
+    .map-textbox-card.is-editing .map-textbox-input {
+      pointer-events: auto;
       cursor: text;
+      user-select: text;
     }
 
     .map-textbox-input::placeholder {
@@ -1418,43 +1409,14 @@
       font-weight: 400;
     }
 
-    .map-textbox-delete {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 15px;
-      height: 15px;
-      border: none;
-      border-radius: 4px;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 13px;
-      line-height: 1;
-      cursor: pointer;
-      padding: 0;
-      flex-shrink: 0;
-      opacity: 0;
-      transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-    }
-
-    .map-textbox-card:hover .map-textbox-delete,
-    .map-textbox-card:focus-within .map-textbox-delete {
-      opacity: 1;
-    }
-
-    .map-textbox-delete:hover {
-      background: rgba(239, 68, 68, 0.22);
-      color: #fca5a5;
-    }
-
     .map-textbox-resize {
       position: absolute;
       right: 1px;
       bottom: 1px;
-      width: 10px;
-      height: 10px;
+      width: 8px;
+      height: 8px;
       cursor: nwse-resize;
-      opacity: 0.4;
+      opacity: 0;
       color: var(--text-muted);
       display: inline-flex;
       align-items: flex-end;
@@ -1463,9 +1425,27 @@
     }
 
     .map-textbox-card:hover .map-textbox-resize,
-    .map-textbox-card:focus-within .map-textbox-resize {
-      opacity: 0.95;
+    .map-textbox-card.is-editing .map-textbox-resize {
+      opacity: 0.9;
       color: var(--text-secondary);
+    }
+
+    .btn-table-delete {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-table-delete:hover {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: rgba(239, 68, 68, 0.65);
     }
 
     .node-name-input {
@@ -1782,6 +1762,20 @@
                 <th>Sisi</th>
                 <th>Ruas jalan</th>
                 <th class="text-right">Bobot</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="table-group" id="textBoxesTableGroup">
+          <h2>Daftar kotak teks</h2>
+          <table class="data-table" id="textBoxesTable">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Isi teks</th>
+                <th class="text-right">Aksi</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -2226,16 +2220,10 @@
     const nodesLayer = L.layerGroup().addTo(map);
     const textBoxesLayer = L.layerGroup().addTo(map);
 
-    function autoResizeTextBoxInput(el, tb) {
+    function autoResizeTextBoxInput(el) {
       if (!el) return;
-      if (tb && typeof tb.height === 'number') {
-        el.style.height = `${tb.height}px`;
-        return;
-      }
       el.style.height = '18px';
-      if (el.scrollHeight > 18) {
-        el.style.height = `${Math.min(360, el.scrollHeight)}px`;
-      }
+      el.style.height = `${Math.max(18, el.scrollHeight)}px`;
     }
 
     function addCustomTextBox() {
@@ -2247,11 +2235,11 @@
         lat: center.lat - offset,
         lng: center.lng + offset,
         text: '',
-        width: null,
-        height: null
+        width: null
       };
       customTextBoxes.push(tb);
       renderCustomTextBoxes(tb.id);
+      renderCustomTextBoxesTable();
       scheduleSaveGraphState();
     }
 
@@ -2260,7 +2248,30 @@
       if (idx === -1) return;
       customTextBoxes.splice(idx, 1);
       renderCustomTextBoxes();
+      renderCustomTextBoxesTable();
       scheduleSaveGraphState();
+    }
+
+    function renderCustomTextBoxesTable() {
+      const tbody = document.querySelector('#textBoxesTable tbody');
+      if (!tbody) return;
+      if (customTextBoxes.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);text-align:center;padding:10px 6px;">Belum ada kotak teks di peta.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = customTextBoxes.map((tb, idx) => {
+        const preview = (tb.text || '').trim();
+        const label = preview ? escapeHtml(preview) : '<span style="color:var(--text-muted);font-style:italic;">(Kosong)</span>';
+        return `
+          <tr>
+            <td class="mono" style="color:var(--accent);font-weight:700;">T${idx + 1}</td>
+            <td style="max-width:160px;word-break:break-word;">${label}</td>
+            <td class="text-right">
+              <button type="button" class="btn-table-delete" onclick="deleteCustomTextBox('${escapeHtml(tb.id)}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function renderCustomTextBoxes(focusId = null) {
@@ -2269,18 +2280,10 @@
         const icon = L.divIcon({
           className: 'map-textbox-marker-icon',
           html: `
-            <div class="map-textbox-card" data-textbox-id="${escapeHtml(tb.id)}">
-              <span class="map-textbox-grip" title="Geser kotak teks">
-                <svg width="9" height="12" viewBox="0 0 10 14" fill="currentColor" aria-hidden="true">
-                  <circle cx="2.5" cy="2.5" r="1.2"/><circle cx="7.5" cy="2.5" r="1.2"/>
-                  <circle cx="2.5" cy="7" r="1.2"/><circle cx="7.5" cy="7" r="1.2"/>
-                  <circle cx="2.5" cy="11.5" r="1.2"/><circle cx="7.5" cy="11.5" r="1.2"/>
-                </svg>
-              </span>
-              <textarea class="map-textbox-input" rows="1" placeholder="Ketik di sini..." aria-label="Kotak teks di peta">${escapeHtml(tb.text || '')}</textarea>
-              <button type="button" class="map-textbox-delete" title="Hapus kotak teks" aria-label="Hapus kotak teks">&times;</button>
+            <div class="map-textbox-card" data-textbox-id="${escapeHtml(tb.id)}" title="Tahan klik kiri untuk geser · Klik kanan 2x untuk edit teks">
+              <textarea class="map-textbox-input" rows="1" placeholder="Ketik..." aria-label="Kotak teks di peta">${escapeHtml(tb.text || '')}</textarea>
               <span class="map-textbox-resize" title="Tarik untuk perkecil / perbesar">
-                <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                <svg width="7" height="7" viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
                   <line x1="2" y1="7" x2="7" y2="2"/>
                   <line x1="5" y1="7" x2="7" y2="5"/>
                 </svg>
@@ -2307,60 +2310,97 @@
         const el = marker.getElement();
         if (!el) return;
 
+        const cardEl = el.querySelector('.map-textbox-card');
         const inputEl = el.querySelector('.map-textbox-input');
-        const deleteBtn = el.querySelector('.map-textbox-delete');
         const resizeHandle = el.querySelector('.map-textbox-resize');
 
-        if (inputEl) {
-          if (typeof tb.width === 'number') {
-            inputEl.style.width = `${tb.width}px`;
-          }
-          L.DomEvent.disableClickPropagation(inputEl);
-          ['mousedown', 'pointerdown', 'touchstart', 'dblclick'].forEach(evtName => {
-            inputEl.addEventListener(evtName, (e) => e.stopPropagation());
-          });
-          autoResizeTextBoxInput(inputEl, tb);
-          inputEl.addEventListener('input', () => {
-            tb.text = inputEl.value;
-            autoResizeTextBoxInput(inputEl, tb);
-            scheduleSaveGraphState();
-          });
-          if (focusId && tb.id === focusId) {
-            setTimeout(() => {
-              inputEl.focus();
-            }, 0);
-          }
-        }
+        if (!cardEl || !inputEl) return;
 
-        if (deleteBtn) {
-          L.DomEvent.disableClickPropagation(deleteBtn);
-          ['mousedown', 'pointerdown', 'touchstart'].forEach(evtName => {
-            deleteBtn.addEventListener(evtName, (e) => e.stopPropagation());
-          });
-          deleteBtn.addEventListener('click', (e) => {
+        if (typeof tb.width === 'number') {
+          inputEl.style.width = `${tb.width}px`;
+        }
+        autoResizeTextBoxInput(inputEl);
+
+        const enterEditMode = () => {
+          cardEl.classList.add('is-editing');
+          if (marker.dragging) marker.dragging.disable();
+          setTimeout(() => {
+            inputEl.focus();
+            const len = inputEl.value.length;
+            inputEl.setSelectionRange(len, len);
+          }, 0);
+        };
+
+        const exitEditMode = () => {
+          cardEl.classList.remove('is-editing');
+          if (marker.dragging) marker.dragging.enable();
+          renderCustomTextBoxesTable();
+        };
+
+        let lastRightClickTime = 0;
+        cardEl.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+        cardEl.addEventListener('mousedown', (e) => {
+          if (e.button === 2) {
+            e.preventDefault();
             e.stopPropagation();
-            deleteCustomTextBox(tb.id);
+            const now = Date.now();
+            if (now - lastRightClickTime < 450) {
+              lastRightClickTime = 0;
+              enterEditMode();
+            } else {
+              lastRightClickTime = now;
+            }
+          }
+        });
+
+        L.DomEvent.disableClickPropagation(inputEl);
+        ['mousedown', 'pointerdown', 'touchstart', 'dblclick'].forEach(evtName => {
+          inputEl.addEventListener(evtName, (e) => {
+            if (cardEl.classList.contains('is-editing')) {
+              e.stopPropagation();
+            }
           });
+        });
+
+        inputEl.addEventListener('input', () => {
+          tb.text = inputEl.value;
+          autoResizeTextBoxInput(inputEl);
+          renderCustomTextBoxesTable();
+          scheduleSaveGraphState();
+        });
+
+        inputEl.addEventListener('blur', () => {
+          exitEditMode();
+        });
+
+        inputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            inputEl.blur();
+          }
+        });
+
+        if (focusId && tb.id === focusId) {
+          enterEditMode();
         }
 
-        if (resizeHandle && inputEl) {
+        if (resizeHandle) {
           L.DomEvent.disableClickPropagation(resizeHandle);
-          const startResize = (clientX, clientY) => {
+          const startResize = (clientX) => {
             const startX = clientX;
-            const startY = clientY;
             const startW = inputEl.getBoundingClientRect().width;
-            const startH = inputEl.getBoundingClientRect().height;
             if (marker.dragging) marker.dragging.disable();
             map.dragging.disable();
 
             const onMove = (moveEv) => {
               const pt = moveEv.touches ? moveEv.touches[0] : moveEv;
-              const newW = Math.round(Math.min(520, Math.max(52, startW + (pt.clientX - startX))));
-              const newH = Math.round(Math.min(360, Math.max(18, startH + (pt.clientY - startY))));
+              const newW = Math.round(Math.min(520, Math.max(36, startW + (pt.clientX - startX))));
               inputEl.style.width = `${newW}px`;
-              inputEl.style.height = `${newH}px`;
               tb.width = newW;
-              tb.height = newH;
+              autoResizeTextBoxInput(inputEl);
             };
 
             const onEnd = () => {
@@ -2368,7 +2408,9 @@
               window.removeEventListener('mouseup', onEnd);
               window.removeEventListener('touchmove', onMove);
               window.removeEventListener('touchend', onEnd);
-              if (marker.dragging) marker.dragging.enable();
+              if (!cardEl.classList.contains('is-editing') && marker.dragging) {
+                marker.dragging.enable();
+              }
               map.dragging.enable();
               scheduleSaveGraphState();
             };
@@ -2380,14 +2422,15 @@
           };
 
           resizeHandle.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
             e.stopPropagation();
             e.preventDefault();
-            startResize(e.clientX, e.clientY);
+            startResize(e.clientX);
           });
           resizeHandle.addEventListener('touchstart', (e) => {
             e.stopPropagation();
             if (e.touches && e.touches[0]) {
-              startResize(e.touches[0].clientX, e.touches[0].clientY);
+              startResize(e.touches[0].clientX);
             }
           }, { passive: false });
         }
@@ -3247,6 +3290,8 @@
           <td class="num text-right">${e.weight} km</td>
         </tr>
       `).join('');
+
+      renderCustomTextBoxesTable();
 
       const huluNode = startNodeId ? getNode(startNodeId) : null;
       const hilirNode = endNodeId ? getNode(endNodeId) : null;

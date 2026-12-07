@@ -1441,6 +1441,58 @@
       font-size: 13px !important;
     }
 
+    /* Mode fokus layar penuh */
+    body.focus-mode header,
+    body.focus-mode .sidebar,
+    body.focus-mode .sidebar-pin-toggle,
+    body.focus-mode .map-zoom-controls,
+    body.focus-mode .map-compass,
+    body.focus-mode .map-legend,
+    body.focus-mode .map-status-bar,
+    body.focus-mode .leaflet-control-container {
+      display: none !important;
+    }
+
+    body.focus-mode .workspace {
+      height: 100vh;
+    }
+
+    .focus-exit-btn {
+      display: none;
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 1200;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .focus-exit-btn:hover {
+      background: rgba(30, 41, 59, 0.94);
+      border-color: rgba(148, 163, 184, 0.5);
+    }
+
+    .focus-exit-btn:active {
+      transform: scale(0.97);
+    }
+
+    body.focus-mode .focus-exit-btn {
+      display: inline-flex;
+    }
+
     @media (max-width: 1180px) {
       header {
         flex-wrap: wrap;
@@ -1532,6 +1584,10 @@
       <button type="button" class="btn btn-primary" onclick="runDijkstraHighlight()">
         <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         Rute terpendek
+      </button>
+
+      <button type="button" class="rotate-toggle-btn" id="btnFocusMode" onclick="toggleFocusMode()" title="Mode fokus layar penuh (F)" aria-label="Mode fokus layar penuh" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
       </button>
     </div>
   </header>
@@ -1636,6 +1692,10 @@
     <!-- Map Area -->
     <main class="map-wrapper" aria-label="Peta graf Kota Medan">
       <div id="map"></div>
+      <button type="button" class="focus-exit-btn" id="btnExitFocusMode" onclick="exitFocusMode()" title="Kembali ke tampilan normal (Esc)" aria-label="Keluar dari mode fokus layar penuh">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        <span>Kembali</span>
+      </button>
       <button type="button" class="map-compass" id="mapCompass" onclick="setMapRotation(0)" title="Kompas (Klik untuk reset Utara 0°)" aria-label="Kompas arah Utara">
         <svg id="mapCompassNeedle" class="map-compass-needle" viewBox="0 0 32 32">
           <text x="16" y="7" text-anchor="middle" font-size="7" font-weight="700" fill="#ef4444" font-family="Atkinson Hyperlegible, sans-serif">N</text>
@@ -3279,10 +3339,74 @@
       }
     }
 
+    let isFocusMode = false;
+
+    function applyFocusModeUI(active) {
+      isFocusMode = active;
+      document.body.classList.toggle('focus-mode', active);
+      const btn = document.getElementById('btnFocusMode');
+      if (btn) btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      if (typeof map !== 'undefined' && map) {
+        requestAnimationFrame(() => map.invalidateSize());
+        setTimeout(() => map.invalidateSize(), 180);
+      }
+    }
+
+    async function enterFocusMode() {
+      applyFocusModeUI(true);
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        try {
+          await document.documentElement.requestFullscreen();
+        } catch (err) {
+          // Tetap pertahankan mode fokus CSS bila fullscreen ditolak browser
+        }
+      }
+    }
+
+    async function exitFocusMode() {
+      applyFocusModeUI(false);
+      if (document.fullscreenElement && document.exitFullscreen) {
+        try {
+          await document.exitFullscreen();
+        } catch (err) {
+          // Abaikan bila sudah keluar dari mode fullscreen
+        }
+      }
+    }
+
+    function toggleFocusMode() {
+      if (isFocusMode) {
+        exitFocusMode();
+      } else {
+        enterFocusMode();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const inFullscreen = Boolean(document.fullscreenElement);
+      if (!inFullscreen && isFocusMode) {
+        applyFocusModeUI(false);
+      } else if (inFullscreen && !isFocusMode) {
+        applyFocusModeUI(true);
+      } else if (typeof map !== 'undefined' && map) {
+        setTimeout(() => map.invalidateSize(), 120);
+      }
+    });
+
     // Tekan tombol Delete (atau Backspace) untuk menghapus simpul yang sedang dipilih
     document.addEventListener('keydown', (ev) => {
       const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if ((ev.key === 'f' || ev.key === 'F') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        ev.preventDefault();
+        toggleFocusMode();
+        return;
+      }
+      if (ev.key === 'Escape' && isFocusMode) {
+        ev.preventDefault();
+        exitFocusMode();
+        return;
+      }
       if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedVertexId) {
         ev.preventDefault();
         deleteSelectedVertex(selectedVertexId);

@@ -2519,23 +2519,10 @@
           renderCustomTextBoxesTable();
         };
 
-        let lastRightClickTime = 0;
-        cardEl.addEventListener('contextmenu', (e) => {
+        cardEl.addEventListener('dblclick', (e) => {
           e.preventDefault();
           e.stopPropagation();
-        });
-        cardEl.addEventListener('mousedown', (e) => {
-          if (e.button === 2) {
-            e.preventDefault();
-            e.stopPropagation();
-            const now = Date.now();
-            if (now - lastRightClickTime < 450) {
-              lastRightClickTime = 0;
-              enterEditMode();
-            } else {
-              lastRightClickTime = now;
-            }
-          }
+          enterEditMode();
         });
 
         L.DomEvent.disableClickPropagation(inputEl);

@@ -1363,7 +1363,7 @@
       position: absolute;
       bottom: calc(100% + 6px);
       left: 50%;
-      transform: translateX(-50%) scale(var(--map-label-scale, 1));
+      transform: translateX(-50%) rotate(var(--label-angle, 0deg)) scale(var(--map-label-scale, 1));
       transform-origin: bottom center;
       background: rgba(15, 23, 42, 0.92);
       color: var(--text-primary);
@@ -1379,7 +1379,8 @@
       overflow: hidden;
       text-overflow: ellipsis;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-      pointer-events: none;
+      pointer-events: auto;
+      user-select: none;
       z-index: 2;
     }
 
@@ -1393,7 +1394,7 @@
 
     .map-textbox-card {
       position: relative;
-      transform: translate(-50%, -50%) scale(var(--map-label-scale, 1));
+      transform: translate(-50%, -50%) rotate(var(--label-angle, 0deg)) scale(var(--map-label-scale, 1));
       transform-origin: center center;
       display: inline-flex;
       align-items: center;
@@ -1535,7 +1536,7 @@
 
     .edge-weight-label {
       display: inline-block;
-      transform: translate(-50%, 10px) scale(var(--map-label-scale, 1));
+      transform: translate(-50%, 10px) rotate(var(--label-angle, 0deg)) scale(var(--map-label-scale, 1));
       transform-origin: top center;
       background: var(--bg-surface);
       border: 1px solid var(--border-default);
@@ -1547,7 +1548,9 @@
       padding: 1px 6px;
       border-radius: 4px;
       white-space: nowrap;
-      pointer-events: none;
+      pointer-events: auto;
+      user-select: none;
+      cursor: move;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
 
@@ -2392,6 +2395,59 @@
       }).join('');
     }
 
+    function attachEdgeRotateBehavior(el, marker, getAngle, setAngle, isEditingFn = null) {
+      if (!el) return;
+      const isOnEdge = (clientX) => {
+        const rect = el.getBoundingClientRect();
+        const edgeZone = Math.min(10, Math.max(5, rect.width * 0.2));
+        return (clientX - rect.left <= edgeZone) || (rect.right - clientX <= edgeZone);
+      };
+
+      el.addEventListener('mousemove', (e) => {
+        if (isEditingFn && isEditingFn()) return;
+        el.style.cursor = isOnEdge(e.clientX) ? 'grab' : 'move';
+      });
+
+      el.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (isEditingFn && isEditingFn()) return;
+        if (!isOnEdge(e.clientX)) return;
+
+        e.stopPropagation();
+        e.preventDefault();
+        const rect = el.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const startPointerAngle = Math.atan2(e.clientY - centerY, e.clientX - centerX) * 180 / Math.PI;
+        const baseAngle = getAngle() || 0;
+
+        if (marker && marker.dragging) marker.dragging.disable();
+        map.dragging.disable();
+        el.style.cursor = 'grabbing';
+
+        const onMove = (mv) => {
+          const curPointerAngle = Math.atan2(mv.clientY - centerY, mv.clientX - centerX) * 180 / Math.PI;
+          const nextAngle = Math.round(baseAngle + (curPointerAngle - startPointerAngle));
+          el.style.setProperty('--label-angle', `${nextAngle}deg`);
+          setAngle(nextAngle);
+        };
+
+        const onUp = () => {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          if (marker && marker.dragging && !(isEditingFn && isEditingFn())) {
+            marker.dragging.enable();
+          }
+          map.dragging.enable();
+          el.style.cursor = 'grab';
+          scheduleSaveGraphState();
+        };
+
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      });
+    }
+
     function renderCustomTextBoxes(focusId = null) {
       textBoxesLayer.clearLayers();
       customTextBoxes.forEach(tb => {
@@ -2433,6 +2489,17 @@
         const resizeHandle = el.querySelector('.map-textbox-resize');
 
         if (!cardEl || !inputEl) return;
+
+        if (typeof tb.angle === 'number') {
+          cardEl.style.setProperty('--label-angle', `${tb.angle}deg`);
+        }
+        attachEdgeRotateBehavior(
+          cardEl,
+          marker,
+          () => tb.angle || 0,
+          (deg) => { tb.angle = deg; },
+          () => cardEl.classList.contains('is-editing')
+        );
 
         autoResizeTextBoxInput(inputEl, tb);
 
@@ -2903,13 +2970,42 @@
         if (showWeights && edgeBelongsToFocused) {
           const midIdx = Math.floor(coords.length / 2);
           const midLatLng = coords[midIdx];
+          const labelPos = (typeof e.labelLat === 'number' && typeof e.labelLng === 'number')
+            ? [e.labelLat, e.labelLng]
+            : midLatLng;
           const labelIcon = L.divIcon({
             className: '',
-            html: `<span class="edge-weight-label">${e.weight} km</span>`,
+            html: `<span class="edge-weight-label" title="Tengah: geser posisi · Pinggir kiri/kanan: putar 360°">${e.weight} km</span>`,
             iconSize: null,
             iconAnchor: [0, 0]
           });
-          L.marker(midLatLng, { icon: labelIcon, interactive: false }).addTo(weightLabelsLayer);
+          const wMarker = L.marker(labelPos, {
+            icon: labelIcon,
+            interactive: true,
+            draggable: true,
+            zIndexOffset: 500
+          }).addTo(weightLabelsLayer);
+
+          wMarker.on('dragend', (ev) => {
+            const pos = ev.target.getLatLng();
+            e.labelLat = pos.lat;
+            e.labelLng = pos.lng;
+            scheduleSaveGraphState();
+          });
+
+          const wEl = wMarker.getElement();
+          const wSpan = wEl ? wEl.querySelector('.edge-weight-label') : null;
+          if (wSpan) {
+            if (typeof e.labelAngle === 'number') {
+              wSpan.style.setProperty('--label-angle', `${e.labelAngle}deg`);
+            }
+            attachEdgeRotateBehavior(
+              wSpan,
+              wMarker,
+              () => e.labelAngle || 0,
+              (deg) => { e.labelAngle = deg; }
+            );
+          }
         }
       });
 
@@ -3047,6 +3143,20 @@
             const newLatLng = ev.target.getLatLng();
             await onNodeDragged(n.id, newLatLng.lat, newLatLng.lng);
           });
+
+          const nEl = marker.getElement();
+          const nNameEl = nEl ? nEl.querySelector('.graph-node-name') : null;
+          if (nNameEl) {
+            if (typeof n.labelAngle === 'number') {
+              nNameEl.style.setProperty('--label-angle', `${n.labelAngle}deg`);
+            }
+            attachEdgeRotateBehavior(
+              nNameEl,
+              marker,
+              () => n.labelAngle || 0,
+              (deg) => { n.labelAngle = deg; }
+            );
+          }
         });
       }
     }

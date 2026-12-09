@@ -1564,6 +1564,122 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
 
+    /* Google Maps-style POI Marker Overlay (tidak terpengaruh filter basemap) */
+    .poi-gmaps-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transform: translate(-9px, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .poi-gmaps-badge {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--poi-bg, #4285f4);
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.38);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
+      transition: transform 0.12s ease;
+    }
+
+    .poi-gmaps-badge svg {
+      width: 11px;
+      height: 11px;
+      display: block;
+    }
+
+    .poi-gmaps-wrap:hover .poi-gmaps-badge {
+      transform: scale(1.16);
+    }
+
+    .poi-gmaps-label {
+      font-family: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--poi-fg, #1967d2);
+      letter-spacing: 0.01em;
+      max-width: 135px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow:
+        -1.2px -1.2px 0 #ffffff,
+         1.2px -1.2px 0 #ffffff,
+        -1.2px  1.2px 0 #ffffff,
+         1.2px  1.2px 0 #ffffff,
+         0px    0px   3px rgba(255, 255, 255, 0.96);
+    }
+
+    /* Progress bar loading POI (1–100%) */
+    .poi-loading-hud {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 950;
+      min-width: 245px;
+      max-width: 340px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 8px 12px 9px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+    }
+
+    .poi-loading-hud.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .poi-loading-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .poi-loading-pct {
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .poi-loading-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .poi-loading-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #3b82f6, #10b981);
+      transition: width 0.22s ease-out;
+    }
+
     /* Leaflet Controls Theme Override */
     .leaflet-bar a,
     .leaflet-control-layers {
@@ -1746,6 +1862,10 @@
             <span class="radio-dot"></span>
             <span>Warna tiap ruas</span>
           </button>
+          <button type="button" class="attr-option checked" id="optAttrPois" onclick="toggleNearbyPois(event)" role="menuitemcheckbox" aria-checked="true">
+            <span class="radio-dot"></span>
+            <span>Ikon tempat (POI)</span>
+          </button>
         </div>
       </div>
 
@@ -1895,6 +2015,15 @@
     <!-- Map Area -->
     <main class="map-wrapper" aria-label="Peta graf Kota Medan">
       <div id="map"></div>
+      <div id="poiLoadingHud" class="poi-loading-hud" role="status" aria-live="polite">
+        <div class="poi-loading-head">
+          <span id="poiLoadingText">Memuat ikon tempat...</span>
+          <span id="poiLoadingPct" class="poi-loading-pct">0%</span>
+        </div>
+        <div class="poi-loading-track">
+          <div id="poiLoadingFill" class="poi-loading-fill"></div>
+        </div>
+      </div>
       <button type="button" class="focus-exit-btn" id="btnExitFocusMode" onclick="exitFocusMode()" title="Kembali ke tampilan normal (Esc)" aria-label="Keluar dari mode fokus layar penuh">
         <svg class="icon" viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
       </button>
@@ -2157,6 +2286,7 @@
     };
     let showWeights = true;
     let showNodes = true;
+    let showNearbyPois = true;
     let singlePathOnly = false;
     let activePathId = 'ALL';
     let startNodeId = 'V1';
@@ -2256,6 +2386,7 @@
           geometryMode,
           singlePathOnly,
           multiColorSegments,
+          showNearbyPois,
           activePathPalette
         };
         localStorage.setItem(GRAPH_STATE_STORAGE_KEY, JSON.stringify(payload));
@@ -2312,6 +2443,9 @@
         if (typeof parsed.multiColorSegments === 'boolean') {
           multiColorSegments = parsed.multiColorSegments;
         }
+        if (typeof parsed.showNearbyPois === 'boolean') {
+          showNearbyPois = parsed.showNearbyPois;
+        }
         if (Array.isArray(parsed.activePathPalette) && parsed.activePathPalette.length > 0) {
           activePathPalette = parsed.activePathPalette;
         }
@@ -2326,6 +2460,7 @@
 
     const baseGraphLayer = L.layerGroup().addTo(map);
     const activePathsLayer = L.layerGroup().addTo(map);
+    const nearbyPoisLayer = L.layerGroup().addTo(map);
     const weightLabelsLayer = L.layerGroup().addTo(map);
     const nodesLayer = L.layerGroup().addTo(map);
     const textBoxesLayer = L.layerGroup().addTo(map);
@@ -3170,7 +3305,520 @@
           }
         });
       }
+
+      scheduleNearbyPoisUpdate();
     }
+
+    // ==================== GOOGLE MAPS-STYLE NEARBY POI OVERLAY (OVERPASS + CACHE) ====================
+    const POI_CACHE_STORAGE_KEY = 'grafmaps_medan_poi_cache_v1';
+    const POI_CORRIDOR_METERS = 380;
+    const POI_CORRIDOR_ALL_METERS = 260;
+    const OVERPASS_ENDPOINTS = [
+      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+      'https://overpass.osm.jp/api/interpreter',
+      'https://lz4.overpass-api.de/api/interpreter',
+      'https://overpass-api.de/api/interpreter'
+    ];
+    let localDefaultPoisTried = false;
+
+    let poiPoolCache = [];
+    let poiCacheBbox = null;
+    let poiFetchInFlight = false;
+    let poiUpdateTimer = null;
+    let poiProgressValue = 0;
+    let poiProgressTicker = null;
+    let poiProgressHideTimer = null;
+
+    function setPoiLoadingProgress(pct, label) {
+      const hud = document.getElementById('poiLoadingHud');
+      const txt = document.getElementById('poiLoadingText');
+      const pctEl = document.getElementById('poiLoadingPct');
+      const fill = document.getElementById('poiLoadingFill');
+      if (!hud || !txt || !pctEl || !fill) return;
+      clearTimeout(poiProgressHideTimer);
+      poiProgressValue = Math.max(0, Math.min(100, Math.round(pct)));
+      if (label) txt.textContent = label;
+      pctEl.textContent = `${poiProgressValue}%`;
+      fill.style.width = `${poiProgressValue}%`;
+      hud.classList.add('visible');
+    }
+
+    function startPoiProgressTicker(maxPct = 88) {
+      clearInterval(poiProgressTicker);
+      poiProgressTicker = setInterval(() => {
+        if (poiProgressValue < maxPct) {
+          const step = poiProgressValue < 50 ? 4 : poiProgressValue < 75 ? 2 : 1;
+          setPoiLoadingProgress(Math.min(maxPct, poiProgressValue + step));
+        }
+      }, 320);
+    }
+
+    function finishPoiLoadingProgress(finalLabel, delayMs = 650) {
+      clearInterval(poiProgressTicker);
+      setPoiLoadingProgress(100, finalLabel || 'Ikon tempat siap');
+      clearTimeout(poiProgressHideTimer);
+      poiProgressHideTimer = setTimeout(() => {
+        const hud = document.getElementById('poiLoadingHud');
+        if (hud) hud.classList.remove('visible');
+      }, delayMs);
+    }
+
+    function hidePoiLoadingProgress() {
+      clearInterval(poiProgressTicker);
+      clearTimeout(poiProgressHideTimer);
+      const hud = document.getElementById('poiLoadingHud');
+      if (hud) hud.classList.remove('visible');
+    }
+
+    const POI_CATEGORIES = {
+      healthcare: {
+        label: 'Kesehatan',
+        bg: '#ea4335',
+        fg: '#c5221f',
+        priority: 100,
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 10h-5V5h-4v5H5v4h5v5h4v-5h5z"/></svg>'
+      },
+      education: {
+        label: 'Pendidikan',
+        bg: '#5b6bc0',
+        fg: '#3949ab',
+        priority: 95,
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zm-6.5 9.18V16c0 1.66 2.91 3 6.5 3s6.5-1.34 6.5-3v-3.82L12 15.73 5.5 12.18z"/></svg>'
+      },
+      fuel: {
+        label: 'SPBU',
+        bg: '#129eaf',
+        fg: '#007b83',
+        priority: 92,
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33a2.5 2.5 0 0 0 2.5 2.5c.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14a2 2 0 0 0-2-2h-1V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16h10v-7.5h1.5v5a2.5 2.5 0 0 0 5 0V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z"/></svg>'
+      },
+      shopping: {
+        label: 'Belanja',
+        bg: '#4285f4',
+        fg: '#1967d2',
+        priority: 88,
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 6h-2a4 4 0 0 0-8 0H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-6-2a2 2 0 0 1 2 2h-4a2 2 0 0 1 2-2z"/></svg>'
+      },
+      worship: {
+        label: 'Tempat ibadah',
+        bg: '#8e24aa',
+        fg: '#6a1b9a',
+        priority: 84,
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>'
+      },
+      park: {
+        label: 'Taman & olahraga',
+        bg: '#34a853',
+        fg: '#137333',
+        priority: 82,
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 12h2L12 2 5.05 12H7l-3.9 6h6.92v4h3.96v-4H21z"/></svg>'
+      },
+      civic: {
+        label: 'Layanan publik',
+        bg: '#5f6368',
+        fg: '#3c4043',
+        priority: 80,
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7v2h20V7L12 2zm-8 9v8h3v-8H4zm6 0v8h4v-8h-4zm7 0v8h3v-8h-3zM2 21v2h20v-2H2z"/></svg>'
+      },
+      food: {
+        label: 'Kuliner',
+        bg: '#f29900',
+        fg: '#b06000',
+        priority: 76,
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>'
+      },
+      finance: {
+        label: 'Bank',
+        bg: '#1a73e8',
+        fg: '#1558b0',
+        priority: 72,
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z"/></svg>'
+      }
+    };
+
+    function classifyOsmPoi(tags) {
+      if (!tags || !tags.name) return null;
+      const amenity = tags.amenity || '';
+      const shop = tags.shop || '';
+      const leisure = tags.leisure || '';
+      const healthcare = tags.healthcare || '';
+      const tourism = tags.tourism || '';
+
+      if (healthcare || /^(hospital|clinic|pharmacy|doctors)$/.test(amenity)) {
+        return { key: 'healthcare', bonus: amenity === 'hospital' ? 18 : 0 };
+      }
+      if (/^(university|college|school)$/.test(amenity)) {
+        return { key: 'education', bonus: amenity === 'university' ? 16 : 4 };
+      }
+      if (/^(fuel|charging_station)$/.test(amenity)) {
+        return { key: 'fuel', bonus: 8 };
+      }
+      if (/^(mall|supermarket|department_store|convenience)$/.test(shop) || amenity === 'marketplace') {
+        return { key: 'shopping', bonus: (shop === 'mall' || shop === 'supermarket') ? 14 : 0 };
+      }
+      if (amenity === 'place_of_worship') {
+        return { key: 'worship', bonus: 6 };
+      }
+      if (/^(park|garden|stadium|sports_centre)$/.test(leisure) || tourism === 'attraction') {
+        return { key: 'park', bonus: leisure === 'stadium' ? 10 : 4 };
+      }
+      if (/^(police|post_office|townhall|bus_station)$/.test(amenity)) {
+        return { key: 'civic', bonus: 6 };
+      }
+      if (/^(restaurant|cafe|fast_food|food_court|bakery)$/.test(amenity)) {
+        return { key: 'food', bonus: 0 };
+      }
+      if (amenity === 'bank') {
+        return { key: 'finance', bonus: 2 };
+      }
+      return null;
+    }
+
+    function loadPoiPoolFromStorage() {
+      try {
+        const raw = localStorage.getItem(POI_CACHE_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.pois) && parsed.bbox) {
+          poiPoolCache = parsed.pois;
+          poiCacheBbox = parsed.bbox;
+        }
+      } catch (e) {}
+    }
+
+    function savePoiPoolToStorage() {
+      try {
+        localStorage.setItem(POI_CACHE_STORAGE_KEY, JSON.stringify({
+          bbox: poiCacheBbox,
+          pois: poiPoolCache,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function getActivePathPolylines() {
+      const isSingleFocus = activePathId !== 'ALL';
+      const focusedPath = isSingleFocus ? predefinedPaths.find(p => p.id === activePathId) : null;
+      const lines = [];
+
+      if (isSingleFocus && focusedPath) {
+        for (let i = 0; i < focusedPath.nodes.length - 1; i++) {
+          const coords = getEdgeCoords(focusedPath.nodes[i], focusedPath.nodes[i + 1]);
+          if (coords && coords.length >= 2) lines.push(coords);
+        }
+      } else {
+        edges.forEach(e => {
+          const coords = getEdgeCoords(e.from, e.to);
+          if (coords && coords.length >= 2) lines.push(coords);
+        });
+      }
+      return lines;
+    }
+
+    function computePolylinesBbox(lines, padDeg = 0.0028) {
+      let s = Infinity, w = Infinity, n = -Infinity, e = -Infinity;
+      for (const line of lines) {
+        for (const pt of line) {
+          if (pt[0] < s) s = pt[0];
+          if (pt[0] > n) n = pt[0];
+          if (pt[1] < w) w = pt[1];
+          if (pt[1] > e) e = pt[1];
+        }
+      }
+      if (!isFinite(s)) return null;
+      return { south: s - padDeg, west: w - padDeg, north: n + padDeg, east: e + padDeg };
+    }
+
+    function bboxContains(outer, inner) {
+      if (!outer || !inner) return false;
+      return outer.south <= inner.south && outer.west <= inner.west &&
+             outer.north >= inner.north && outer.east >= inner.east;
+    }
+
+    // Jarak minimum (meter) titik (lat, lng) ke segmen-segmen polyline
+    function distanceMetersToPolylines(lat, lng, lines) {
+      const cosLat = Math.cos(lat * Math.PI / 180);
+      const metersPerDegLat = 111320;
+      const metersPerDegLng = 111320 * cosLat;
+      let minSq = Infinity;
+
+      for (const line of lines) {
+        for (let i = 0; i < line.length - 1; i++) {
+          const ax = (line[i][1] - lng) * metersPerDegLng;
+          const ay = (line[i][0] - lat) * metersPerDegLat;
+          const bx = (line[i + 1][1] - lng) * metersPerDegLng;
+          const by = (line[i + 1][0] - lat) * metersPerDegLat;
+          const dx = bx - ax;
+          const dy = by - ay;
+          const lenSq = dx * dx + dy * dy;
+          let t = 0;
+          if (lenSq > 0) {
+            t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lenSq));
+          }
+          const px = ax + t * dx;
+          const py = ay + t * dy;
+          const dSq = px * px + py * py;
+          if (dSq < minSq) minSq = dSq;
+        }
+      }
+      return Math.sqrt(minSq);
+    }
+
+    async function fetchOverpassPoisForBbox(bbox) {
+      const bStr = `${bbox.south.toFixed(5)},${bbox.west.toFixed(5)},${bbox.north.toFixed(5)},${bbox.east.toFixed(5)}`;
+      const query = `[out:json][timeout:15];(
+        node["name"]["amenity"~"^(hospital|clinic|pharmacy|university|college|school|fuel|restaurant|cafe|fast_food|bank|place_of_worship|police|bus_station|marketplace)$"](${bStr});
+        way["name"]["amenity"~"^(hospital|clinic|university|college|school|fuel|place_of_worship|marketplace)$"](${bStr});
+        node["name"]["shop"~"^(mall|supermarket|department_store|convenience)$"](${bStr});
+        way["name"]["shop"~"^(mall|supermarket|department_store)$"](${bStr});
+        way["name"]["leisure"~"^(park|stadium|sports_centre)$"](${bStr});
+      );out center qt 450;`;
+
+      for (let i = 0; i < OVERPASS_ENDPOINTS.length; i++) {
+        const endpoint = OVERPASS_ENDPOINTS[i];
+        setPoiLoadingProgress(Math.max(poiProgressValue, 25 + i * 12), `Memuat ikon tempat dari OSM (${i + 1}/${OVERPASS_ENDPOINTS.length})...`);
+        startPoiProgressTicker(Math.min(88, 52 + i * 12));
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12000);
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: 'data=' + encodeURIComponent(query),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) continue;
+          const ct = res.headers.get('content-type') || '';
+          if (!ct.includes('json')) continue;
+          setPoiLoadingProgress(90, 'Memproses data tempat sekitar path...');
+          const data = await res.json();
+          const elements = Array.isArray(data.elements) ? data.elements : [];
+          const seen = new Set();
+          const pois = [];
+          for (const el of elements) {
+            const tags = el.tags || {};
+            const cls = classifyOsmPoi(tags);
+            if (!cls) continue;
+            const lat = typeof el.lat === 'number' ? el.lat : (el.center && el.center.lat);
+            const lng = typeof el.lon === 'number' ? el.lon : (el.center && el.center.lon);
+            if (typeof lat !== 'number' || typeof lng !== 'number') continue;
+            const cleanName = String(tags.name).trim();
+            if (!cleanName) continue;
+            const dedupeKey = `${cleanName.toLowerCase()}|${lat.toFixed(4)}|${lng.toFixed(4)}`;
+            if (seen.has(dedupeKey)) continue;
+            seen.add(dedupeKey);
+            const cat = POI_CATEGORIES[cls.key];
+            pois.push({
+              id: `${el.type}/${el.id}`,
+              name: cleanName,
+              lat,
+              lng,
+              cat: cls.key,
+              priority: (cat ? cat.priority : 50) + (cls.bonus || 0)
+            });
+          }
+          return pois;
+        } catch (err) {
+          clearTimeout(timer);
+        }
+      }
+      return null;
+    }
+
+    function renderNearbyPois() {
+      nearbyPoisLayer.clearLayers();
+      if (!showNearbyPois || poiPoolCache.length === 0) return;
+
+      const zoom = map.getZoom();
+      if (zoom < 12) return;
+
+      const lines = getActivePathPolylines();
+      if (lines.length === 0) return;
+
+      const corridorMeters = activePathId === 'ALL' ? POI_CORRIDOR_ALL_METERS : POI_CORRIDOR_METERS;
+      const candidates = [];
+      for (const poi of poiPoolCache) {
+        const dist = distanceMetersToPolylines(poi.lat, poi.lng, lines);
+        if (dist <= corridorMeters) {
+          candidates.push({ ...poi, dist });
+        }
+      }
+
+      // Prioritaskan landmark penting lalu yang paling dekat dengan path
+      candidates.sort((a, b) => (b.priority - a.priority) || (a.dist - b.dist));
+
+      // Hindari tabrakan dengan simpul graf, label bobot, kotak teks, & label POI lain (screen-space collision check)
+      const occupiedBoxes = [];
+      const mapRect = map.getContainer().getBoundingClientRect();
+      const pushDomOccupied = (selector, extraPad = 4) => {
+        document.querySelectorAll(selector).forEach(el => {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return;
+          occupiedBoxes.push({
+            x1: r.left - mapRect.left - extraPad,
+            y1: r.top - mapRect.top - extraPad,
+            x2: r.right - mapRect.left + extraPad,
+            y2: r.bottom - mapRect.top + extraPad
+          });
+        });
+      };
+
+      if (showNodes) {
+        pushDomOccupied('.graph-node-dot', 6);
+        pushDomOccupied('.graph-node-name', 4);
+      }
+      if (showWeights) {
+        pushDomOccupied('.edge-weight-label', 5);
+      }
+      pushDomOccupied('.custom-textbox-wrap', 5);
+
+      const maxPois = zoom >= 16 ? 95 : zoom >= 15 ? 68 : zoom >= 14 ? 44 : 26;
+      const padX = zoom >= 15 ? 3 : 4;
+      const padY = zoom >= 15 ? 2 : 2;
+      let placed = 0;
+
+      for (const poi of candidates) {
+        if (placed >= maxPois) break;
+        const pt = map.latLngToContainerPoint([poi.lat, poi.lng]);
+        const estTextW = Math.min(135, poi.name.length * 5.8);
+        const box = {
+          x1: pt.x - 10 - padX,
+          y1: pt.y - 10 - padY,
+          x2: pt.x + 14 + estTextW + padX,
+          y2: pt.y + 10 + padY
+        };
+
+        let collides = false;
+        for (const occ of occupiedBoxes) {
+          if (box.x1 < occ.x2 && box.x2 > occ.x1 && box.y1 < occ.y2 && box.y2 > occ.y1) {
+            collides = true;
+            break;
+          }
+        }
+        if (collides) continue;
+        occupiedBoxes.push(box);
+        placed++;
+
+        const cat = POI_CATEGORIES[poi.cat] || POI_CATEGORIES.shopping;
+        const safeName = escapeHtml(poi.name);
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="poi-gmaps-wrap" style="--poi-bg:${cat.bg};--poi-fg:${cat.fg};">
+            <span class="poi-gmaps-badge">${cat.svg}</span>
+            <span class="poi-gmaps-label">${safeName}</span>
+          </div>`,
+          iconSize: null,
+          iconAnchor: [0, 0]
+        });
+
+        L.marker([poi.lat, poi.lng], {
+          icon,
+          interactive: true,
+          zIndexOffset: -200
+        }).bindPopup(`
+          <div style="font-family:'Atkinson Hyperlegible',sans-serif;color:#0f172a;line-height:1.45;font-size:13px;">
+            <strong>${safeName}</strong><br/>
+            <span style="color:${cat.fg};font-weight:600;">${cat.label}</span> · ±${Math.round(poi.dist)} m dari path
+          </div>
+        `).addTo(nearbyPoisLayer);
+      }
+    }
+
+    async function ensureNearbyPoisLoaded() {
+      if (!showNearbyPois) {
+        nearbyPoisLayer.clearLayers();
+        return;
+      }
+      const lines = getActivePathPolylines();
+      if (lines.length === 0) return;
+
+      const neededBbox = computePolylinesBbox(lines, 0.0025);
+      if (!neededBbox) return;
+
+      if (poiPoolCache.length > 0 && bboxContains(poiCacheBbox, neededBbox)) {
+        renderNearbyPois();
+        return;
+      }
+
+      if (poiFetchInFlight) return;
+      poiFetchInFlight = true;
+      setPoiLoadingProgress(12, 'Memuat ikon tempat sekitar path...');
+
+      // 1. Coba muat cache POI lokal (public/default-pois.json) terlebih dahulu agar instan (0 ms, bebas 502)
+      if (!localDefaultPoisTried) {
+        localDefaultPoisTried = true;
+        try {
+          setPoiLoadingProgress(38, 'Memuat data POI lokal...');
+          const localRes = await fetch('./default-pois.json');
+          if (localRes.ok) {
+            setPoiLoadingProgress(76, 'Menyaring tempat di sekitar path...');
+            const localData = await localRes.json();
+            if (localData && Array.isArray(localData.pois) && localData.pois.length > 0 && localData.bbox) {
+              poiPoolCache = localData.pois;
+              poiCacheBbox = localData.bbox;
+              savePoiPoolToStorage();
+              renderNearbyPois();
+              if (bboxContains(poiCacheBbox, neededBbox)) {
+                const shown = document.querySelectorAll('.poi-gmaps-wrap').length;
+                finishPoiLoadingProgress(`${shown} ikon tempat siap`, 550);
+                poiFetchInFlight = false;
+                return;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 2. Jika area path berada di luar bbox default Medan, fetch live dari Overpass API
+      const allLines = edges.map(e => getEdgeCoords(e.from, e.to)).filter(c => c && c.length >= 2);
+      const fetchBbox = computePolylinesBbox(allLines.length > 0 ? allLines : lines, 0.005);
+      const statusTextEl = document.getElementById('statusBarText');
+      const prevStatus = statusTextEl ? statusTextEl.textContent : '';
+      if (statusTextEl) statusTextEl.textContent = 'Memuat ikon tempat (POI) di sekitar path dari OpenStreetMap...';
+
+      try {
+        const fetched = await fetchOverpassPoisForBbox(fetchBbox);
+        if (fetched && fetched.length > 0) {
+          setPoiLoadingProgress(95, 'Menampilkan ikon tempat di peta...');
+          poiPoolCache = fetched;
+          poiCacheBbox = fetchBbox;
+          savePoiPoolToStorage();
+          renderNearbyPois();
+          const shown = document.querySelectorAll('.poi-gmaps-wrap').length;
+          finishPoiLoadingProgress(`${shown} ikon tempat siap`, 700);
+        } else {
+          hidePoiLoadingProgress();
+        }
+      } finally {
+        clearInterval(poiProgressTicker);
+        poiFetchInFlight = false;
+        if (statusTextEl && statusTextEl.textContent.startsWith('Memuat ikon tempat')) {
+          statusTextEl.textContent = prevStatus;
+        }
+      }
+    }
+
+    function scheduleNearbyPoisUpdate() {
+      clearTimeout(poiUpdateTimer);
+      if (!showNearbyPois) {
+        nearbyPoisLayer.clearLayers();
+        return;
+      }
+      if (poiPoolCache.length > 0) {
+        renderNearbyPois();
+      }
+      poiUpdateTimer = setTimeout(() => {
+        ensureNearbyPoisLoaded();
+      }, 160);
+    }
+
+    loadPoiPoolFromStorage();
+    map.on('zoomend', () => {
+      if (showNearbyPois && poiPoolCache.length > 0) {
+        renderNearbyPois();
+      }
+    });
 
     // Hitung panjang polyline (km) dari daftar koordinat [[lat, lng], ...]
     function computeCoordsLengthKm(coords) {
@@ -3723,7 +4371,7 @@
     function updateAttrDropdownButtonState() {
       const btn = document.getElementById('btnAttrDropdown');
       if (btn) {
-        btn.classList.toggle('active', showWeights || showNodes || singlePathOnly);
+        btn.classList.toggle('active', showWeights || showNodes || singlePathOnly || showNearbyPois);
       }
     }
 
@@ -3748,7 +4396,20 @@
         optM.classList.toggle('checked', multiColorSegments);
         optM.setAttribute('aria-checked', multiColorSegments ? 'true' : 'false');
       }
+      const optP = document.getElementById('optAttrPois');
+      if (optP) {
+        optP.classList.toggle('checked', showNearbyPois);
+        optP.setAttribute('aria-checked', showNearbyPois ? 'true' : 'false');
+      }
       updateAttrDropdownButtonState();
+    }
+
+    function toggleNearbyPois(ev) {
+      if (ev) ev.stopPropagation();
+      showNearbyPois = !showNearbyPois;
+      syncAttrOptionsUI();
+      scheduleNearbyPoisUpdate();
+      scheduleSaveGraphState();
     }
 
     function toggleMultiColorSegments(ev) {

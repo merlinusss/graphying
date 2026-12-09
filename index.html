@@ -1390,6 +1390,16 @@
       border: none;
       width: auto !important;
       height: auto !important;
+      outline: none !important;
+    }
+
+    .map-textbox-marker-icon:focus {
+      outline: none !important;
+    }
+
+    .map-textbox-marker-icon:focus-visible .map-textbox-card {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
     }
 
     .map-textbox-card {
@@ -2283,7 +2293,9 @@
                 lng: tb.lng,
                 text: typeof tb.text === 'string' ? tb.text : '',
                 width: typeof tb.width === 'number' ? tb.width : null,
-                height: typeof tb.height === 'number' ? tb.height : null
+                height: typeof tb.height === 'number' ? tb.height : null,
+                angle: typeof tb.angle === 'number' ? tb.angle : 0,
+                roadEdgeKey: typeof tb.roadEdgeKey === 'string' ? tb.roadEdgeKey : null
               });
             }
           });
@@ -2450,11 +2462,23 @@
 
     function renderCustomTextBoxes(focusId = null) {
       textBoxesLayer.clearLayers();
+      const isSingleFocus = activePathId !== 'ALL';
+      const focusedPath = isSingleFocus ? predefinedPaths.find(p => p.id === activePathId) : null;
+      const focusedEdgeKeys = new Set();
+      if (focusedPath && Array.isArray(focusedPath.nodes)) {
+        for (let i = 0; i < focusedPath.nodes.length - 1; i++) {
+          focusedEdgeKeys.add(edgeKey(focusedPath.nodes[i], focusedPath.nodes[i + 1]));
+        }
+      }
+
       customTextBoxes.forEach(tb => {
+        if (isSingleFocus && tb.roadEdgeKey && !focusedEdgeKeys.has(tb.roadEdgeKey)) {
+          return;
+        }
         const icon = L.divIcon({
           className: 'map-textbox-marker-icon',
           html: `
-            <div class="map-textbox-card" data-textbox-id="${escapeHtml(tb.id)}" title="Tahan klik kiri untuk geser · Klik kanan 2x untuk edit teks">
+            <div class="map-textbox-card" data-textbox-id="${escapeHtml(tb.id)}" title="Tengah: geser · Pinggir kiri/kanan: putar 360° · Klik kiri 2x: edit teks">
               <textarea class="map-textbox-input" rows="1" placeholder="Ketik..." aria-label="Kotak teks di peta">${escapeHtml(tb.text || '')}</textarea>
               <span class="map-textbox-resize" title="Tarik untuk perkecil / perbesar">
                 <svg width="7" height="7" viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
@@ -3592,6 +3616,7 @@
       activePathId = pathId;
       renderSidebarAndTables();
       renderMapGraph();
+      renderCustomTextBoxes();
     }
 
     function showAllPaths() {
@@ -3600,6 +3625,7 @@
       syncAttrOptionsUI();
       renderSidebarAndTables();
       renderMapGraph();
+      renderCustomTextBoxes();
     }
 
     function updateModeButtonsUI() {
@@ -3756,6 +3782,7 @@
       syncAttrOptionsUI();
       renderSidebarAndTables();
       renderMapGraph();
+      renderCustomTextBoxes();
     }
 
     function runDijkstraHighlight() {
@@ -3785,6 +3812,7 @@
       activePathId = matched.id;
       renderSidebarAndTables();
       renderMapGraph();
+      renderCustomTextBoxes();
     }
 
     function switchTab(tabName) {
@@ -4298,6 +4326,109 @@
       return chosen;
     }
 
+    function getOsrmProfile(mode = travelMode) {
+      return mode === 'walk' ? 'foot' : 'driving';
+    }
+
+    function pickDominantRoadName(leg) {
+      if (!leg || !Array.isArray(leg.steps)) return null;
+      const distByName = new Map();
+      for (const step of leg.steps) {
+        const rawName = typeof step.name === 'string' ? step.name.trim() : '';
+        if (!rawName) continue;
+        const d = Number(step.distance) || 0;
+        distByName.set(rawName, (distByName.get(rawName) || 0) + d);
+      }
+      let bestName = null;
+      let bestDist = -1;
+      for (const [name, dist] of distByName.entries()) {
+        if (dist > bestDist) {
+          bestDist = dist;
+          bestName = name;
+        }
+      }
+      return bestName;
+    }
+
+    async function fetchOsrmLegRoadNames(nodeIds, mode = travelMode) {
+      if (!Array.isArray(nodeIds) || nodeIds.length < 2) return [];
+      const coords = nodeIds.map(id => getNode(id)).filter(Boolean);
+      if (coords.length !== nodeIds.length) return [];
+
+      const coordStr = coords.map(n => `${n.lng},${n.lat}`).join(';');
+      const profile = getOsrmProfile(mode);
+      const url = `https://router.project-osrm.org/route/v1/${profile}/${coordStr}?overview=false&steps=true`;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const legs = data?.routes?.[0]?.legs;
+        if (!Array.isArray(legs)) return [];
+        return legs.map(pickDominantRoadName);
+      } catch (e) {
+        return [];
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function populateRoadNameTextBoxes(paths) {
+      if (!Array.isArray(paths) || paths.length === 0) return;
+
+      // Hapus box nama jalan otomatis sebelumnya, pertahankan kotak teks manual
+      for (let i = customTextBoxes.length - 1; i >= 0; i--) {
+        if (customTextBoxes[i].roadEdgeKey) {
+          customTextBoxes.splice(i, 1);
+        }
+      }
+
+      const osrmResults = await Promise.all(
+        paths.map(p => fetchOsrmLegRoadNames(p.nodes, travelMode))
+      );
+
+      const seenEdgeKeys = new Set();
+      paths.forEach((p, pIdx) => {
+        const legNames = osrmResults[pIdx] || [];
+        for (let sIdx = 0; sIdx < p.nodes.length - 1; sIdx++) {
+          const u = p.nodes[sIdx];
+          const v = p.nodes[sIdx + 1];
+          const key = edgeKey(u, v);
+          if (seenEdgeKeys.has(key)) continue;
+          seenEdgeKeys.add(key);
+
+          const edge = getEdge(u, v);
+          const osrmName = legNames[sIdx] || null;
+          const roadName = osrmName || (edge && edge.road) || `Ruas ${u} ↔ ${v}`;
+          if (osrmName && edge) {
+            edge.road = osrmName;
+          }
+
+          const segCoords = getEdgeCoords(u, v);
+          if (!segCoords || segCoords.length === 0) continue;
+          const pickIdx = Math.max(0, Math.min(segCoords.length - 1, Math.floor(segCoords.length * 0.35)));
+          const pos = segCoords[pickIdx];
+          if (!pos || typeof pos[0] !== 'number' || typeof pos[1] !== 'number') continue;
+
+          customTextBoxes.push({
+            id: `TB-ROAD-${Date.now()}-${pIdx}-${sIdx}-${Math.random().toString(36).slice(2, 5)}`,
+            lat: pos[0],
+            lng: pos[1],
+            text: roadName,
+            width: null,
+            angle: 0,
+            roadEdgeKey: key
+          });
+        }
+      });
+
+      renderCustomTextBoxes();
+      renderCustomTextBoxesTable();
+      scheduleSaveGraphState();
+    }
+
     async function findFiveAlternativePaths() {
       if (isSearchingPaths) return;
       const hulu = startNodeId ? getNode(startNodeId) : null;
@@ -4336,9 +4467,10 @@
               });
             });
             activePathId = 'ALL';
+            await populateRoadNameTextBoxes(predefinedPaths);
             renderSidebarAndTables();
             renderMapGraph();
-            showCustomFeedback('5 path terpendek di graf berhasil diperbarui (Yen\'s K-Shortest Paths)!', 'success');
+            showCustomFeedback('5 path terpendek & label nama jalan berhasil diperbarui (Yen\'s K-Shortest Paths)!', 'success');
             return;
           }
         }
@@ -4525,9 +4657,10 @@
 
         activePathId = 'ALL';
         saveGeometryCache();
+        await populateRoadNameTextBoxes(predefinedPaths);
         renderSidebarAndTables();
         renderMapGraph();
-        showCustomFeedback(`${predefinedPaths.length} path alternatif berhasil ditemukan! Simpul dapat ditarik/diedit di peta.`, 'success');
+        showCustomFeedback(`${predefinedPaths.length} path alternatif & label nama jalan berhasil dibuat!`, 'success');
       } finally {
         isSearchingPaths = false;
         if (btnFind) {

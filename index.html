@@ -1457,7 +1457,7 @@
       transform-origin: bottom center;
       background: rgba(15, 23, 42, 0.92);
       color: var(--text-primary);
-      border: 1px solid rgba(148, 163, 184, 0.35);
+      border: 1px solid var(--border-default);
       border-radius: 6px;
       padding: 2px 7px;
       font-family: 'Atkinson Hyperlegible', sans-serif;
@@ -1500,7 +1500,7 @@
       align-items: center;
       background: rgba(15, 23, 42, 0.92);
       color: var(--text-primary);
-      border: 1px solid rgba(148, 163, 184, 0.35);
+      border: 1px solid var(--border-default);
       border-radius: 6px;
       padding: 3px 8px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
@@ -1812,6 +1812,12 @@
       user-select: none;
       cursor: move;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .edge-weight-label.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.38), 0 4px 12px rgba(0, 0, 0, 0.5);
     }
 
     /* Google Maps-style POI Marker Overlay (tidak terpengaruh filter basemap) */
@@ -2188,6 +2194,10 @@
       <button type="button" class="btn" id="btnAddTextBox" onclick="addCustomTextBox()" title="Tambah kotak teks kosong yang dapat digeser di peta">
         <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10"/><path d="M12 10v5"/></svg>
         Kotak teks
+      </button>
+
+      <button type="button" class="rotate-toggle-btn" id="btnMultiSelectText" onclick="toggleMultiSelectMode()" title="Mode pilih banyak kotak teks" aria-label="Mode pilih banyak kotak teks" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path d="M14 5h7"/><path d="M3 16h7"/></svg>
       </button>
 
       <button type="button" class="btn" onclick="showAllPaths()">
@@ -3137,6 +3147,76 @@
     if (tabTableEl) tabTableEl.addEventListener('scroll', closeFloatingColorPopover, { passive: true });
 
     const selectedTextItemKeys = new Set();
+    const selectableMarkerByKey = new Map();
+
+    function clearSelectableMarkerPrefix(prefix) {
+      for (const key of selectableMarkerByKey.keys()) {
+        if (key.startsWith(prefix)) selectableMarkerByKey.delete(key);
+      }
+    }
+
+    function attachGroupDragBehavior(marker, selKey, setPos) {
+      selectableMarkerByKey.set(selKey, { marker, setPos });
+      let dragStartLatLng = null;
+      let groupSnapshots = [];
+
+      marker.on('dragstart', () => {
+        dragStartLatLng = marker.getLatLng();
+        groupSnapshots = [];
+        if (selectedTextItemKeys.has(selKey) && selectedTextItemKeys.size > 1) {
+          selectedTextItemKeys.forEach(otherKey => {
+            if (otherKey === selKey) return;
+            const entry = selectableMarkerByKey.get(otherKey);
+            if (entry && entry.marker) {
+              groupSnapshots.push({
+                marker: entry.marker,
+                start: entry.marker.getLatLng(),
+                setPos: entry.setPos
+              });
+            }
+          });
+        }
+      });
+
+      marker.on('drag', () => {
+        if (!dragStartLatLng || groupSnapshots.length === 0) return;
+        const cur = marker.getLatLng();
+        const dLat = cur.lat - dragStartLatLng.lat;
+        const dLng = cur.lng - dragStartLatLng.lng;
+        groupSnapshots.forEach(item => {
+          item.marker.setLatLng([item.start.lat + dLat, item.start.lng + dLng]);
+        });
+      });
+
+      marker.on('dragend', () => {
+        if (!dragStartLatLng || groupSnapshots.length === 0) {
+          dragStartLatLng = null;
+          groupSnapshots = [];
+          return;
+        }
+        const endPos = marker.getLatLng();
+        const dLat = endPos.lat - dragStartLatLng.lat;
+        const dLng = endPos.lng - dragStartLatLng.lng;
+        groupSnapshots.forEach(item => {
+          const nextLat = item.start.lat + dLat;
+          const nextLng = item.start.lng + dLng;
+          item.marker.setLatLng([nextLat, nextLng]);
+          item.setPos(nextLat, nextLng);
+        });
+        dragStartLatLng = null;
+        groupSnapshots = [];
+      });
+    }
+    let isMultiSelectTextMode = false;
+
+    function toggleMultiSelectMode() {
+      isMultiSelectTextMode = !isMultiSelectTextMode;
+      const btn = document.getElementById('btnMultiSelectText');
+      if (btn) {
+        btn.classList.toggle('active', isMultiSelectTextMode);
+        btn.setAttribute('aria-pressed', isMultiSelectTextMode ? 'true' : 'false');
+      }
+    }
 
     function updateTextSelectionBar() {
       const bar = document.getElementById('textSelectionBar');
@@ -3144,7 +3224,7 @@
       const count = selectedTextItemKeys.size;
       if (bar) bar.classList.toggle('open', count > 0);
       if (countEl) countEl.textContent = `${count} dipilih`;
-      document.querySelectorAll('.map-textbox-card[data-sel-key]').forEach(card => {
+      document.querySelectorAll('.map-textbox-card[data-sel-key], .edge-weight-label[data-sel-key]').forEach(card => {
         card.classList.toggle('is-selected', selectedTextItemKeys.has(card.dataset.selKey));
       });
     }
@@ -3177,6 +3257,7 @@
 
     function applyColorToSelectedTextItems(colorVal) {
       const nextColor = colorVal || null;
+      let hasEdgeUpdate = false;
       selectedTextItemKeys.forEach(selKey => {
         if (selKey.startsWith('tb:')) {
           const tb = customTextBoxes.find(item => item.id === selKey.slice(3));
@@ -3184,11 +3265,23 @@
         } else if (selKey.startsWith('node:')) {
           const node = getNode(selKey.slice(5));
           if (node) node.labelColor = nextColor;
+        } else if (selKey.startsWith('edge:')) {
+          const eKey = selKey.slice(5);
+          const edge = edges.find(item => edgeKey(item.from, item.to) === eKey);
+          if (edge) {
+            edge.labelColor = nextColor;
+            hasEdgeUpdate = true;
+          }
         }
       });
-      renderCustomTextBoxes();
-      renderNodeLabels();
-      renderCustomTextBoxesTable();
+      if (hasEdgeUpdate) {
+        renderMapGraph();
+        renderSidebarAndTables();
+      } else {
+        renderCustomTextBoxes();
+        renderNodeLabels();
+        renderCustomTextBoxesTable();
+      }
       scheduleSaveGraphState();
     }
 
@@ -3357,6 +3450,9 @@
       }).addTo(targetLayer);
 
       let wasDragged = false;
+      attachGroupDragBehavior(marker, adapter.selKey, (latVal, lngVal) => {
+        adapter.onPositionChange(latVal, lngVal);
+      });
       marker.on('dragstart', () => {
         wasDragged = true;
       });
@@ -3416,7 +3512,7 @@
       cardEl.addEventListener('click', (e) => {
         if (wasDragged || cardEl.classList.contains('is-editing')) return;
         e.stopPropagation();
-        toggleTextItemSelection(adapter.selKey, e.ctrlKey || e.metaKey);
+        toggleTextItemSelection(adapter.selKey, isMultiSelectTextMode || e.ctrlKey || e.metaKey);
       });
 
       cardEl.addEventListener('dblclick', (e) => {
@@ -3508,6 +3604,7 @@
 
     function renderCustomTextBoxes(focusId = null) {
       textBoxesLayer.clearLayers();
+      clearSelectableMarkerPrefix('tb:');
       const focusCtx = getFocusedPathEdgeKeys();
 
       customTextBoxes.forEach(tb => {
@@ -3547,6 +3644,7 @@
 
     function renderNodeLabels() {
       nodeLabelsLayer.clearLayers();
+      clearSelectableMarkerPrefix('node:');
       if (!showNodes || !showNodeNames) return;
 
       const isSingleFocus = activePathId !== 'ALL';
@@ -3901,6 +3999,7 @@
       baseGraphLayer.clearLayers();
       activePathsLayer.clearLayers();
       weightLabelsLayer.clearLayers();
+      clearSelectableMarkerPrefix('edge:');
       nodesLayer.clearLayers();
 
       const isSingleFocus = activePathId !== 'ALL';
@@ -3948,9 +4047,12 @@
           const labelPos = (typeof e.labelLat === 'number' && typeof e.labelLng === 'number')
             ? [e.labelLat, e.labelLng]
             : midLatLng;
+          const eKey = edgeKey(e.from, e.to);
+          const wSelKey = `edge:${eKey}`;
+          const isWSelected = selectedTextItemKeys.has(wSelKey);
           const labelIcon = L.divIcon({
             className: '',
-            html: `<span class="edge-weight-label" title="Tengah: geser posisi · Pinggir kiri/kanan: putar 360°">${e.weight} km</span>`,
+            html: `<span class="edge-weight-label${isWSelected ? ' is-selected' : ''}" data-sel-key="${escapeHtml(wSelKey)}" title="Klik: pilih · Tengah: geser posisi · Pinggir kiri/kanan: putar 360°">${e.weight} km</span>`,
             iconSize: null,
             iconAnchor: [0, 0]
           });
@@ -3961,16 +4063,30 @@
             zIndexOffset: 500
           }).addTo(weightLabelsLayer);
 
+          let wDragged = false;
+          attachGroupDragBehavior(wMarker, wSelKey, (latVal, lngVal) => {
+            e.labelLat = latVal;
+            e.labelLng = lngVal;
+          });
+          wMarker.on('dragstart', () => {
+            wDragged = true;
+          });
           wMarker.on('dragend', (ev) => {
             const pos = ev.target.getLatLng();
             e.labelLat = pos.lat;
             e.labelLng = pos.lng;
             scheduleSaveGraphState();
+            setTimeout(() => { wDragged = false; }, 0);
           });
 
           const wEl = wMarker.getElement();
           const wSpan = wEl ? wEl.querySelector('.edge-weight-label') : null;
           if (wSpan) {
+            wSpan.addEventListener('click', (ev) => {
+              if (wDragged) return;
+              ev.stopPropagation();
+              toggleTextItemSelection(wSelKey, isMultiSelectTextMode || ev.ctrlKey || ev.metaKey);
+            });
             if (e.labelColor) {
               wSpan.style.background = e.labelColor;
               wSpan.style.color = getContrastTextColor(e.labelColor);

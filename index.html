@@ -197,7 +197,7 @@
       position: absolute;
       top: calc(100% + 6px);
       left: 0;
-      min-width: 150px;
+      min-width: 196px;
       background: var(--bg-surface);
       border: 1px solid var(--border-default);
       border-radius: var(--radius-md);
@@ -207,6 +207,96 @@
       flex-direction: column;
       gap: 2px;
       z-index: 1200;
+    }
+
+    .attr-menu-divider {
+      height: 1px;
+      background: var(--border-default);
+      margin: 4px 2px;
+    }
+
+    .attr-scale-section {
+      padding: 6px 8px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .attr-scale-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .attr-scale-reset {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .attr-scale-reset:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .attr-scale-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .attr-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .attr-stepper-btn {
+      width: 26px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .attr-stepper-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .attr-stepper-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .attr-stepper-val {
+      flex: 1;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
     }
 
     .attr-menu.open {
@@ -1313,6 +1403,7 @@
       font-weight: 700;
       font-size: 12px;
       box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+      transform: scale(var(--map-node-scale, 1));
       transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
       cursor: grab;
     }
@@ -1322,7 +1413,7 @@
     }
 
     .graph-node-marker:hover {
-      transform: scale(1.16);
+      transform: scale(calc(var(--map-node-scale, 1) * 1.16));
     }
 
     .graph-node-marker.node-start {
@@ -1352,7 +1443,7 @@
     .graph-node-marker.node-selected {
       box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.9), 0 4px 12px rgba(0, 0, 0, 0.6);
       border-color: #fbbf24 !important;
-      transform: scale(1.18);
+      transform: scale(calc(var(--map-node-scale, 1) * 1.18));
     }
 
     .graph-node-wrap {
@@ -1366,7 +1457,7 @@
 
     .graph-node-name {
       position: absolute;
-      bottom: calc(100% + 6px);
+      bottom: calc(50% + 18px * var(--map-node-scale, 1) + 3px);
       left: 50%;
       transform: translateX(-50%) rotate(var(--label-angle, 0deg)) scale(var(--map-label-scale, 1));
       transform-origin: bottom center;
@@ -1574,7 +1665,7 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      transform: translate(-9px, -50%) scale(var(--poi-zoom-scale, 1));
+      transform: translate(-9px, -50%) scale(calc(var(--poi-zoom-scale, 1) * var(--poi-user-scale, 1)));
       transform-origin: 9px center;
       opacity: var(--poi-zoom-opacity, 1);
       pointer-events: auto;
@@ -1873,6 +1964,33 @@
             <span class="radio-dot"></span>
             <span>Ikon tempat (POI)</span>
           </button>
+          <div class="attr-menu-divider" role="separator"></div>
+          <div class="attr-scale-section" onclick="event.stopPropagation()">
+            <div class="attr-scale-header">
+              <span>Ukuran objek</span>
+              <button type="button" class="attr-scale-reset mono" id="mapObjectScaleValue" onclick="resetMapObjectScale(event)" title="Klik untuk kembalikan ke 100%">100%</button>
+            </div>
+            <input type="range" id="mapObjectScaleSlider" class="attr-scale-slider" min="50" max="130" step="5" value="100" oninput="setMapObjectScale(this.value)" aria-label="Skala ukuran objek peta" />
+          </div>
+          <div class="attr-menu-divider" role="separator"></div>
+          <div class="attr-scale-section" onclick="event.stopPropagation()">
+            <div class="attr-scale-header">
+              <span>Ukuran POI</span>
+              <button type="button" class="attr-scale-reset mono" id="poiScaleValue" onclick="resetPoiScaleFactor(event)" title="Klik untuk kembalikan ke 100%">100%</button>
+            </div>
+            <input type="range" id="poiScaleSlider" class="attr-scale-slider" min="50" max="160" step="5" value="100" oninput="setPoiScaleFactor(this.value)" aria-label="Skala ukuran ikon POI" />
+          </div>
+          <div class="attr-scale-section" onclick="event.stopPropagation()">
+            <div class="attr-scale-header">
+              <span>Jumlah POI</span>
+              <span class="mono" id="poiDensityCount" style="font-size:11px;color:var(--text-muted);">Level 2/5</span>
+            </div>
+            <div class="attr-stepper">
+              <button type="button" class="attr-stepper-btn" id="btnPoiDensityMinus" onclick="adjustPoiDensity(-1, event)" title="Kurangi jumlah POI" aria-label="Kurangi jumlah POI">−</button>
+              <span class="attr-stepper-val" id="poiDensityLabel">Normal</span>
+              <button type="button" class="attr-stepper-btn" id="btnPoiDensityPlus" onclick="adjustPoiDensity(1, event)" title="Perbanyak jumlah POI" aria-label="Perbanyak jumlah POI">+</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2173,16 +2291,87 @@
       map.setZoom(map.getZoom() + delta);
     }
 
-    function getMapLabelScale() {
+    let mapObjectScale = 1;
+    let poiScaleFactor = 1;
+    let poiDensityLevel = 2; // 1 = Sedikit, 2 = Normal, 3 = Banyak, 4 = Padat, 5 = Maksimal
+    const POI_DENSITY_NAMES = {
+      1: 'Sedikit',
+      2: 'Normal',
+      3: 'Banyak',
+      4: 'Padat',
+      5: 'Maksimal'
+    };
+
+    function getMapZoomScaleFactor() {
       const z = map.getZoom();
-      const raw = Math.pow(2, (13 - z) * 0.5);
-      return Math.min(1.5, Math.max(0.7, raw));
+      const raw = Math.pow(2, (z - 13) * 0.25);
+      return Math.min(1.15, Math.max(0.65, raw));
+    }
+
+    function getMapLabelScale() {
+      const combined = getMapZoomScaleFactor() * mapObjectScale;
+      return Math.min(1.5, Math.max(0.35, combined));
+    }
+
+    function getMapNodeScale() {
+      const combined = getMapZoomScaleFactor() * mapObjectScale;
+      return Math.min(1.4, Math.max(0.4, combined));
     }
 
     function updateMapLabelScale() {
       const mapEl = document.getElementById('map');
       if (!mapEl) return;
       mapEl.style.setProperty('--map-label-scale', getMapLabelScale().toFixed(3));
+      mapEl.style.setProperty('--map-node-scale', getMapNodeScale().toFixed(3));
+      mapEl.style.setProperty('--map-object-scale', mapObjectScale.toFixed(3));
+      mapEl.style.setProperty('--poi-user-scale', poiScaleFactor.toFixed(3));
+    }
+
+    function setMapObjectScale(percentVal) {
+      const pct = Math.min(130, Math.max(50, Math.round(Number(percentVal) || 100)));
+      mapObjectScale = pct / 100;
+      const slider = document.getElementById('mapObjectScaleSlider');
+      const valEl = document.getElementById('mapObjectScaleValue');
+      if (slider) slider.value = String(pct);
+      if (valEl) valEl.textContent = `${pct}%`;
+      updateMapLabelScale();
+      scheduleSaveGraphState();
+    }
+
+    function resetMapObjectScale(ev) {
+      if (ev) ev.stopPropagation();
+      setMapObjectScale(100);
+    }
+
+    function setPoiScaleFactor(percentVal) {
+      const pct = Math.min(160, Math.max(50, Math.round(Number(percentVal) || 100)));
+      poiScaleFactor = pct / 100;
+      const slider = document.getElementById('poiScaleSlider');
+      const valEl = document.getElementById('poiScaleValue');
+      if (slider) slider.value = String(pct);
+      if (valEl) valEl.textContent = `${pct}%`;
+      updateMapLabelScale();
+      if (typeof renderNearbyPois === 'function') renderNearbyPois();
+      scheduleSaveGraphState();
+    }
+
+    function resetPoiScaleFactor(ev) {
+      if (ev) ev.stopPropagation();
+      setPoiScaleFactor(100);
+    }
+
+    function adjustPoiDensity(delta, ev) {
+      if (ev) ev.stopPropagation();
+      const next = Math.min(5, Math.max(1, poiDensityLevel + delta));
+      poiDensityLevel = next;
+      if (delta > 0 && !showNearbyPois) {
+        showNearbyPois = true;
+        if (typeof scheduleNearbyPoisUpdate === 'function') scheduleNearbyPoisUpdate();
+      } else if (typeof renderNearbyPois === 'function') {
+        renderNearbyPois();
+      }
+      if (typeof syncAttrOptionsUI === 'function') syncAttrOptionsUI();
+      scheduleSaveGraphState();
     }
 
     map.on('zoom zoomend', updateMapLabelScale);
@@ -2398,7 +2587,10 @@
           singlePathOnly,
           multiColorSegments,
           showNearbyPois,
-          activePathPalette
+          activePathPalette,
+          mapObjectScale,
+          poiScaleFactor,
+          poiDensityLevel
         };
         localStorage.setItem(GRAPH_STATE_STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {}
@@ -2437,7 +2629,10 @@
                 width: typeof tb.width === 'number' ? tb.width : null,
                 height: typeof tb.height === 'number' ? tb.height : null,
                 angle: typeof tb.angle === 'number' ? tb.angle : 0,
-                roadEdgeKey: typeof tb.roadEdgeKey === 'string' ? tb.roadEdgeKey : null
+                roadEdgeKey: typeof tb.roadEdgeKey === 'string' ? tb.roadEdgeKey : null,
+                pathId: typeof tb.roadEdgeKey === 'string' && tb.roadEdgeKey
+                  ? null
+                  : (typeof tb.pathId === 'string' && tb.pathId ? tb.pathId : 'ALL')
               });
             }
           });
@@ -2459,6 +2654,15 @@
         }
         if (Array.isArray(parsed.activePathPalette) && parsed.activePathPalette.length > 0) {
           activePathPalette = parsed.activePathPalette;
+        }
+        if (typeof parsed.mapObjectScale === 'number' && Number.isFinite(parsed.mapObjectScale)) {
+          mapObjectScale = Math.min(1.3, Math.max(0.5, parsed.mapObjectScale));
+        }
+        if (typeof parsed.poiScaleFactor === 'number' && Number.isFinite(parsed.poiScaleFactor)) {
+          poiScaleFactor = Math.min(1.6, Math.max(0.5, parsed.poiScaleFactor));
+        }
+        if (typeof parsed.poiDensityLevel === 'number' && Number.isFinite(parsed.poiDensityLevel)) {
+          poiDensityLevel = Math.min(5, Math.max(1, Math.round(parsed.poiDensityLevel)));
         }
         edgeRoadGeometryCache = geometryCachesByMode[travelMode];
         return true;
@@ -2505,16 +2709,39 @@
       el.style.height = `${Math.max(15, el.scrollHeight)}px`;
     }
 
+    function getFocusedPathEdgeKeys() {
+      const isSingleFocus = activePathId !== 'ALL';
+      const focusedPath = isSingleFocus ? predefinedPaths.find(p => p.id === activePathId) : null;
+      const focusedEdgeKeys = new Set();
+      if (focusedPath && Array.isArray(focusedPath.nodes)) {
+        for (let i = 0; i < focusedPath.nodes.length - 1; i++) {
+          focusedEdgeKeys.add(edgeKey(focusedPath.nodes[i], focusedPath.nodes[i + 1]));
+        }
+      }
+      return { isSingleFocus, focusedEdgeKeys };
+    }
+
+    function isTextBoxVisibleInCurrentPath(tb, focusCtx = null) {
+      const ctx = focusCtx || getFocusedPathEdgeKeys();
+      if (tb.roadEdgeKey) {
+        return !ctx.isSingleFocus || ctx.focusedEdgeKeys.has(tb.roadEdgeKey);
+      }
+      const ownerPathId = tb.pathId || 'ALL';
+      return ownerPathId === activePathId;
+    }
+
     function addCustomTextBox() {
       const center = map.getCenter();
-      const offsetCount = customTextBoxes.length % 5;
+      const visibleCount = customTextBoxes.filter(tb => isTextBoxVisibleInCurrentPath(tb)).length;
+      const offsetCount = visibleCount % 5;
       const offset = offsetCount * 0.0018;
       const tb = {
         id: `TB-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         lat: center.lat - offset,
         lng: center.lng + offset,
         text: '',
-        width: null
+        width: null,
+        pathId: activePathId || 'ALL'
       };
       customTextBoxes.push(tb);
       renderCustomTextBoxes(tb.id);
@@ -2534,11 +2761,16 @@
     function renderCustomTextBoxesTable() {
       const tbody = document.querySelector('#textBoxesTable tbody');
       if (!tbody) return;
-      if (customTextBoxes.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);text-align:center;padding:10px 6px;">Belum ada kotak teks di peta.</td></tr>';
+      const focusCtx = getFocusedPathEdgeKeys();
+      const visibleBoxes = customTextBoxes.filter(tb => isTextBoxVisibleInCurrentPath(tb, focusCtx));
+      if (visibleBoxes.length === 0) {
+        const emptyMsg = activePathId === 'ALL'
+          ? 'Belum ada kotak teks di tampilan semua path.'
+          : 'Belum ada kotak teks di path ini.';
+        tbody.innerHTML = `<tr><td colspan="3" style="color:var(--text-muted);text-align:center;padding:10px 6px;">${emptyMsg}</td></tr>`;
         return;
       }
-      tbody.innerHTML = customTextBoxes.map((tb, idx) => {
+      tbody.innerHTML = visibleBoxes.map((tb, idx) => {
         const preview = (tb.text || '').trim();
         const label = preview ? escapeHtml(preview) : '<span style="color:var(--text-muted);font-style:italic;">(Kosong)</span>';
         return `
@@ -2608,17 +2840,10 @@
 
     function renderCustomTextBoxes(focusId = null) {
       textBoxesLayer.clearLayers();
-      const isSingleFocus = activePathId !== 'ALL';
-      const focusedPath = isSingleFocus ? predefinedPaths.find(p => p.id === activePathId) : null;
-      const focusedEdgeKeys = new Set();
-      if (focusedPath && Array.isArray(focusedPath.nodes)) {
-        for (let i = 0; i < focusedPath.nodes.length - 1; i++) {
-          focusedEdgeKeys.add(edgeKey(focusedPath.nodes[i], focusedPath.nodes[i + 1]));
-        }
-      }
+      const focusCtx = getFocusedPathEdgeKeys();
 
       customTextBoxes.forEach(tb => {
-        if (isSingleFocus && tb.roadEdgeKey && !focusedEdgeKeys.has(tb.roadEdgeKey)) {
+        if (!isTextBoxVisibleInCurrentPath(tb, focusCtx)) {
           return;
         }
         const icon = L.divIcon({
@@ -3642,13 +3867,13 @@
       if (!showNearbyPois || poiPoolCache.length === 0) return;
 
       const zoom = map.getZoom();
-      // Makin jauh zoom out, makin sedikit & pudar ikonnya, lalu hilang total di zoom <= 11
-      if (zoom <= 11) return;
+      // Makin jauh zoom out, makin sedikit & pudar ikonnya, lalu hilang total di zoom <= 11 (kecuali level maksimal)
+      if (zoom <= 11 && poiDensityLevel < 5) return;
 
       const lines = getActivePathPolylines();
       if (lines.length === 0) return;
 
-      const zoomConfig = zoom >= 16
+      const baseZoomConfig = zoom >= 16
         ? { maxPois: 95, minPriority: 0, scale: 1.0, opacity: 1.0, padX: 3, padY: 2 }
         : zoom >= 15
           ? { maxPois: 65, minPriority: 0, scale: 1.0, opacity: 1.0, padX: 3, padY: 2 }
@@ -3658,7 +3883,25 @@
               ? { maxPois: 12, minPriority: 92, scale: 0.86, opacity: 0.82, padX: 10, padY: 6 }
               : { maxPois: 4, minPriority: 100, scale: 0.76, opacity: 0.62, padX: 18, padY: 10 };
 
-      const corridorMeters = activePathId === 'ALL' ? POI_CORRIDOR_ALL_METERS : POI_CORRIDOR_METERS;
+      const densityProfile = {
+        1: { maxMul: 0.5, prioShift: 6, padMul: 1.35, corridorMul: 0.85 },
+        2: { maxMul: 1.0, prioShift: 0, padMul: 1.0, corridorMul: 1.0 },
+        3: { maxMul: 2.2, prioShift: -22, padMul: 0.65, corridorMul: 1.25 },
+        4: { maxMul: 4.0, prioShift: -100, padMul: 0.35, corridorMul: 1.55 },
+        5: { maxMul: 7.0, prioShift: -100, padMul: 0, corridorMul: 2.0 }
+      }[poiDensityLevel] || { maxMul: 1.0, prioShift: 0, padMul: 1.0, corridorMul: 1.0 };
+
+      const zoomConfig = {
+        maxPois: Math.min(260, Math.max(2, Math.round(baseZoomConfig.maxPois * densityProfile.maxMul))),
+        minPriority: Math.max(0, baseZoomConfig.minPriority + densityProfile.prioShift),
+        scale: baseZoomConfig.scale,
+        opacity: poiDensityLevel >= 3 ? Math.max(baseZoomConfig.opacity, 0.92) : baseZoomConfig.opacity,
+        padX: Math.round(baseZoomConfig.padX * densityProfile.padMul),
+        padY: Math.round(baseZoomConfig.padY * densityProfile.padMul)
+      };
+
+      const baseCorridorMeters = activePathId === 'ALL' ? POI_CORRIDOR_ALL_METERS : POI_CORRIDOR_METERS;
+      const corridorMeters = baseCorridorMeters * densityProfile.corridorMul;
       const candidates = [];
       for (const poi of poiPoolCache) {
         if ((poi.priority || 0) < zoomConfig.minPriority) continue;
@@ -3702,12 +3945,14 @@
       for (const poi of candidates) {
         if (placed >= maxPois) break;
         const pt = map.latLngToContainerPoint([poi.lat, poi.lng]);
-        const estTextW = Math.min(142, poi.name.length * 5.8) * poiScale;
+        const effectiveScale = poiScale * poiScaleFactor;
+        const estTextW = Math.min(142, poi.name.length * 5.8) * effectiveScale;
+        const halfH = 10 * effectiveScale;
         const box = {
-          x1: pt.x - 10 - padX,
-          y1: pt.y - 10 - padY,
-          x2: pt.x + 14 + estTextW + padX,
-          y2: pt.y + 10 + padY
+          x1: pt.x - 10 * effectiveScale - padX,
+          y1: pt.y - halfH - padY,
+          x2: pt.x + 14 * effectiveScale + estTextW + padX,
+          y2: pt.y + halfH + padY
         };
 
         let collides = false;
@@ -4422,6 +4667,26 @@
         optP.classList.toggle('checked', showNearbyPois);
         optP.setAttribute('aria-checked', showNearbyPois ? 'true' : 'false');
       }
+      const scalePct = Math.round(mapObjectScale * 100);
+      const scaleSlider = document.getElementById('mapObjectScaleSlider');
+      const scaleValEl = document.getElementById('mapObjectScaleValue');
+      if (scaleSlider) scaleSlider.value = String(scalePct);
+      if (scaleValEl) scaleValEl.textContent = `${scalePct}%`;
+
+      const poiPct = Math.round(poiScaleFactor * 100);
+      const poiSlider = document.getElementById('poiScaleSlider');
+      const poiValEl = document.getElementById('poiScaleValue');
+      if (poiSlider) poiSlider.value = String(poiPct);
+      if (poiValEl) poiValEl.textContent = `${poiPct}%`;
+
+      const poiDensLabel = document.getElementById('poiDensityLabel');
+      const poiDensCount = document.getElementById('poiDensityCount');
+      const btnMinus = document.getElementById('btnPoiDensityMinus');
+      const btnPlus = document.getElementById('btnPoiDensityPlus');
+      if (poiDensLabel) poiDensLabel.textContent = POI_DENSITY_NAMES[poiDensityLevel] || 'Normal';
+      if (poiDensCount) poiDensCount.textContent = `Level ${poiDensityLevel}/5`;
+      if (btnMinus) btnMinus.disabled = poiDensityLevel <= 1;
+      if (btnPlus) btnPlus.disabled = poiDensityLevel >= 5;
       updateAttrDropdownButtonState();
     }
 
@@ -5407,6 +5672,7 @@
         updateModeButtonsUI();
         updateEndpointsButtonUI();
         syncAttrOptionsUI();
+        updateMapLabelScale();
         renderSidebarAndTables();
         renderMapGraph();
         renderCustomTextBoxes();

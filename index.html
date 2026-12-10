@@ -510,44 +510,6 @@
       color: var(--accent);
     }
 
-    /* Sembunyikan Header / Judul & Toolbar Atas */
-    body.header-hidden header {
-      display: none;
-    }
-
-    body.header-hidden .workspace {
-      height: 100vh;
-    }
-
-    .header-restore-btn {
-      display: none;
-      position: absolute;
-      top: 8px;
-      left: 390px;
-      z-index: 860;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-default);
-      color: var(--text-primary);
-      width: 32px;
-      height: 32px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .header-restore-btn:hover {
-      background: var(--bg-hover);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    body.header-hidden:not(.focus-mode) #appSidebar:not(.collapsed) ~ .header-restore-btn {
-      display: inline-flex;
-    }
-
     .tabs {
       display: flex;
       align-items: center;
@@ -1212,6 +1174,28 @@
       color: var(--text-secondary);
     }
 
+    .rotate-deg-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 1px 4px;
+      margin: -1px -4px -1px 0;
+      width: 50px;
+      text-align: right;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      border-radius: 4px;
+      cursor: text;
+      transition: background-color 0.12s ease;
+    }
+
+    .rotate-deg-input:hover,
+    .rotate-deg-input:focus {
+      background: rgba(148, 163, 184, 0.16);
+    }
+
     .rotate-slider {
       width: 100%;
       accent-color: var(--accent);
@@ -1258,8 +1242,18 @@
     }
 
     .osm-white-clean .leaflet-tile,
-    .osm-high-contrast-bw .leaflet-tile {
+    .osm-high-contrast-bw .leaflet-tile,
+    .osm-original-hd .leaflet-tile,
+    .gmaps-style-hd .leaflet-tile {
       image-rendering: -webkit-optimize-contrast;
+    }
+
+    .osm-original-hd {
+      filter: contrast(1.14) saturate(1.06);
+    }
+
+    .gmaps-style-hd {
+      filter: contrast(1.06) saturate(1.08) brightness(1.02);
     }
 
     .osm-high-contrast-bw {
@@ -1519,6 +1513,11 @@
       border-color: rgba(148, 163, 184, 0.65);
     }
 
+    .map-textbox-card.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.38), 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
     .map-textbox-card.is-editing {
       border-color: var(--border-focus);
       box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25), 0 4px 12px rgba(0, 0, 0, 0.5);
@@ -1532,9 +1531,9 @@
     .map-textbox-input {
       width: auto;
       min-width: 24px;
-      max-width: 520px;
       height: 15px;
       min-height: 15px;
+      white-space: pre;
       background: transparent;
       border: none;
       outline: none;
@@ -1549,6 +1548,99 @@
       margin: 0;
       pointer-events: none;
       cursor: grab;
+    }
+
+    .sidebar-textbox-input {
+      width: 100%;
+      min-height: 24px;
+      resize: none;
+      overflow: hidden;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.35;
+      padding: 3px 5px;
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .sidebar-textbox-input:hover {
+      background: rgba(148, 163, 184, 0.08);
+    }
+
+    .sidebar-textbox-input:focus {
+      background: var(--bg-canvas);
+      border-color: var(--border-focus);
+    }
+
+    .text-selection-bar {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1050;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .text-selection-bar.open {
+      display: inline-flex;
+    }
+
+    .text-selection-count {
+      padding: 0 6px 0 4px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .text-selection-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .text-selection-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: var(--accent);
+    }
+
+    .text-selection-btn.danger:hover {
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    .text-selection-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .map-textbox-card.is-editing .map-textbox-input {
@@ -1903,6 +1995,35 @@
       height: 100vh;
     }
 
+    /* Tingkatkan kejernihan & ketajaman teks jalan peta saat mode fokus layar penuh */
+    body.focus-mode .leaflet-tile-pane {
+      filter: url(#hdMapSharpen);
+    }
+
+    body.focus-mode .leaflet-tile {
+      image-rendering: -webkit-optimize-contrast;
+    }
+
+    body.focus-mode .osm-white-clean {
+      filter: grayscale(100%) contrast(1.72) brightness(0.98) opacity(0.9);
+    }
+
+    body.focus-mode .osm-high-contrast-bw {
+      filter: grayscale(100%) contrast(1.6) brightness(0.98) opacity(0.94);
+    }
+
+    body.focus-mode .osm-dark-clean {
+      filter: grayscale(100%) contrast(1.3);
+    }
+
+    body.focus-mode .osm-original-hd {
+      filter: contrast(1.32) saturate(1.1);
+    }
+
+    body.focus-mode .gmaps-style-hd {
+      filter: contrast(1.18) saturate(1.12) brightness(1.01);
+    }
+
     .focus-exit-btn {
       display: none;
       position: absolute;
@@ -1978,7 +2099,7 @@
         <div class="rotate-popover" id="rotatePopover" onclick="event.stopPropagation()">
           <div class="rotate-popover-header">
             <span>Rotasi peta</span>
-            <span class="mono" id="mapRotateValue" style="color:var(--text-primary);font-variant-numeric:tabular-nums;">0°</span>
+            <input type="text" class="mono rotate-deg-input" id="mapRotateValue" value="0°" inputmode="numeric" title="Klik untuk ketik sudut rotasi (-180 s/d 180)" aria-label="Ketik sudut rotasi peta" onfocus="onRotateInputFocus(this)" oninput="onRotateInputType(this)" onkeydown="onRotateInputKeydown(event, this)" onblur="onRotateInputBlur(this)" />
           </div>
           <input type="range" id="mapRotateSlider" class="rotate-slider" min="-180" max="180" step="1" value="0" oninput="setMapRotation(this.value)" aria-label="Sudut rotasi peta" />
         </div>
@@ -2081,10 +2202,6 @@
 
       <button type="button" class="rotate-toggle-btn" id="btnFocusMode" onclick="toggleFocusMode()" title="Mode fokus layar penuh (F)" aria-label="Mode fokus layar penuh" aria-pressed="false">
         <svg class="icon" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-      </button>
-
-      <button type="button" class="rotate-toggle-btn" id="btnHideHeader" onclick="toggleHeaderVisibility()" title="Sembunyikan judul & toolbar atas" aria-label="Sembunyikan judul dan toolbar atas" aria-pressed="false">
-        <svg class="icon" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
       </button>
     </div>
   </header>
@@ -2192,24 +2309,35 @@
 
     <!-- Zoom In / Out (hanya tampil saat sidebar ditutup) -->
     <div class="map-zoom-controls" id="mapZoomGroup" role="group" aria-label="Kontrol zoom peta">
-      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(0.25)" title="Perbesar peta (+0.25)" aria-label="Perbesar peta">
+      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(0.1)" title="Perbesar peta (+0.1)" aria-label="Perbesar peta">
         <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
-      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(-0.25)" title="Perkecil peta (-0.25)" aria-label="Perkecil peta">
+      <button type="button" class="map-zoom-btn" onclick="zoomMapStep(-0.1)" title="Perkecil peta (-0.1)" aria-label="Perkecil peta">
         <svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>
-      <button type="button" class="map-zoom-btn" id="btnToggleHeaderMap" onclick="toggleHeaderVisibility()" title="Sembunyikan judul & toolbar atas" aria-label="Tampilkan atau sembunyikan judul dan toolbar atas" aria-pressed="false">
-        <svg class="icon" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
       </button>
     </div>
 
-    <button type="button" class="header-restore-btn" id="btnRestoreHeaderSidebarOpen" onclick="toggleHeaderVisibility()" title="Tampilkan judul & toolbar atas" aria-label="Tampilkan judul dan toolbar atas">
-      <svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-    </button>
-
     <!-- Map Area -->
     <main class="map-wrapper" aria-label="Peta graf Kota Medan">
+      <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+        <defs>
+          <filter id="hdMapSharpen">
+            <feConvolveMatrix order="3" kernelMatrix="0 -0.22 0 -0.22 1.88 -0.22 0 -0.22 0" preserveAlpha="true"/>
+          </filter>
+        </defs>
+      </svg>
       <div id="map"></div>
+      <div id="textSelectionBar" class="text-selection-bar" role="toolbar" aria-label="Aksi kotak teks terpilih" onclick="event.stopPropagation()">
+        <span class="text-selection-count" id="textSelectionCount">1 dipilih</span>
+        <button type="button" class="text-selection-btn" id="btnMultiColorText" onclick="openMultiSelectColorPopover(event)" title="Ubah warna kotak teks terpilih" aria-label="Ubah warna kotak teks terpilih">
+          <svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <span>Warna</span>
+        </button>
+        <button type="button" class="text-selection-btn danger" onclick="deleteSelectedTextItems()" title="Hapus kotak teks terpilih (Delete)" aria-label="Hapus kotak teks terpilih">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          <span>Hapus</span>
+        </button>
+      </div>
       <div id="poiLoadingHud" class="poi-loading-hud" role="status" aria-live="polite">
         <div class="poi-loading-head">
           <span id="poiLoadingText">Memuat ikon tempat...</span>
@@ -2347,8 +2475,9 @@
     const map = L.map('map', {
       center: [3.5965, 98.6650],
       zoom: 13,
-      zoomSnap: 0.25,
-      zoomDelta: 0.25,
+      zoomSnap: 0.1,
+      zoomDelta: 0.1,
+      wheelPxPerZoomLevel: 150,
       zoomControl: false,
       rotate: true,
       bearing: 0,
@@ -2473,7 +2602,15 @@
     const osmOriginalColor = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
-      detectRetina: true
+      detectRetina: true,
+      className: 'osm-original-hd'
+    });
+
+    const gmapsStyleLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 19,
+      detectRetina: true,
+      className: 'gmaps-style-hd'
     });
 
     const esriLightWhite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
@@ -2483,6 +2620,7 @@
 
     L.control.layers({
       "Peta putih bersih HD": osmWhiteClean,
+      "Peta ala Google Maps": gmapsStyleLayer,
       "Peta putih polos": esriLightWhite,
       "Peta abu-putih": osmBwContrast,
       "OpenStreetMap": osmOriginalColor
@@ -2509,10 +2647,45 @@
       const slider = document.getElementById('mapRotateSlider');
       if (slider) slider.value = String(deg);
       const valLabel = document.getElementById('mapRotateValue');
-      if (valLabel) valLabel.textContent = `${deg}°`;
+      if (valLabel && document.activeElement !== valLabel) {
+        valLabel.value = `${deg}°`;
+      }
       const btn = document.getElementById('btnToggleRotate');
       const pop = document.getElementById('rotatePopover');
       if (btn) btn.classList.toggle('active', (pop && pop.classList.contains('open')) || deg !== 0);
+    }
+
+    function onRotateInputFocus(el) {
+      el.value = String(mapRotationDeg);
+      el.select();
+    }
+
+    function onRotateInputType(el) {
+      const raw = el.value.replace(/°/g, '').trim();
+      if (/^-?\d+$/.test(raw)) {
+        setMapRotation(Number(raw));
+      }
+    }
+
+    function onRotateInputKeydown(ev, el) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        el.blur();
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        el.value = `${mapRotationDeg}°`;
+        el.blur();
+      }
+    }
+
+    function onRotateInputBlur(el) {
+      const raw = el.value.replace(/°/g, '').trim();
+      const parsed = Number(raw);
+      if (raw !== '' && Number.isFinite(parsed)) {
+        setMapRotation(parsed);
+      } else {
+        el.value = `${mapRotationDeg}°`;
+      }
     }
 
     function setMapRotation(degVal) {
@@ -2759,6 +2932,7 @@
     const nearbyPoisLayer = L.layerGroup().addTo(map);
     const weightLabelsLayer = L.layerGroup().addTo(map);
     const nodesLayer = L.layerGroup().addTo(map);
+    const nodeLabelsLayer = L.layerGroup().addTo(map);
     const textBoxesLayer = L.layerGroup().addTo(map);
 
     let textBoxMeasureSpan = null;
@@ -2775,7 +2949,7 @@
         const w = textBoxMeasureSpan.getBoundingClientRect().width;
         if (w > maxW) maxW = w;
       }
-      return Math.min(520, Math.max(24, Math.ceil(maxW) + 2));
+      return Math.max(24, Math.ceil(maxW) + 2);
     }
 
     function autoResizeTextBoxInput(el, tb) {
@@ -2813,13 +2987,16 @@
 
     function addCustomTextBox() {
       const center = map.getCenter();
+      const centerPt = map.latLngToLayerPoint(center);
       const visibleCount = customTextBoxes.filter(tb => isTextBoxVisibleInCurrentPath(tb)).length;
       const offsetCount = visibleCount % 5;
-      const offset = offsetCount * 0.0018;
+      const spawnLatLng = map.layerPointToLatLng(
+        L.point(centerPt.x + offsetCount * 16, centerPt.y + offsetCount * 16)
+      );
       const tb = {
         id: `TB-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        lat: center.lat - offset,
-        lng: center.lng + offset,
+        lat: spawnLatLng.lat,
+        lng: spawnLatLng.lng,
         text: '',
         width: null,
         pathId: activePathId || 'ALL',
@@ -2835,6 +3012,8 @@
       const idx = customTextBoxes.findIndex(item => item.id === id);
       if (idx === -1) return;
       customTextBoxes.splice(idx, 1);
+      selectedTextItemKeys.delete(`tb:${id}`);
+      updateTextSelectionBar();
       renderCustomTextBoxes();
       renderCustomTextBoxesTable();
       scheduleSaveGraphState();
@@ -2957,6 +3136,116 @@
     const tabTableEl = document.getElementById('tab-table');
     if (tabTableEl) tabTableEl.addEventListener('scroll', closeFloatingColorPopover, { passive: true });
 
+    const selectedTextItemKeys = new Set();
+
+    function updateTextSelectionBar() {
+      const bar = document.getElementById('textSelectionBar');
+      const countEl = document.getElementById('textSelectionCount');
+      const count = selectedTextItemKeys.size;
+      if (bar) bar.classList.toggle('open', count > 0);
+      if (countEl) countEl.textContent = `${count} dipilih`;
+      document.querySelectorAll('.map-textbox-card[data-sel-key]').forEach(card => {
+        card.classList.toggle('is-selected', selectedTextItemKeys.has(card.dataset.selKey));
+      });
+    }
+
+    function clearTextSelection() {
+      if (selectedTextItemKeys.size === 0) return;
+      selectedTextItemKeys.clear();
+      updateTextSelectionBar();
+    }
+
+    function toggleTextItemSelection(selKey, isMulti) {
+      if (isMulti) {
+        if (selectedTextItemKeys.has(selKey)) {
+          selectedTextItemKeys.delete(selKey);
+        } else {
+          selectedTextItemKeys.add(selKey);
+        }
+      } else {
+        selectedTextItemKeys.clear();
+        selectedTextItemKeys.add(selKey);
+      }
+      updateTextSelectionBar();
+    }
+
+    function openMultiSelectColorPopover(ev) {
+      if (ev) ev.stopPropagation();
+      if (selectedTextItemKeys.size === 0 || !ev || !ev.currentTarget) return;
+      openFloatingColorPopover(ev.currentTarget, 'multi-text', null, (val) => applyColorToSelectedTextItems(val));
+    }
+
+    function applyColorToSelectedTextItems(colorVal) {
+      const nextColor = colorVal || null;
+      selectedTextItemKeys.forEach(selKey => {
+        if (selKey.startsWith('tb:')) {
+          const tb = customTextBoxes.find(item => item.id === selKey.slice(3));
+          if (tb) tb.color = nextColor;
+        } else if (selKey.startsWith('node:')) {
+          const node = getNode(selKey.slice(5));
+          if (node) node.labelColor = nextColor;
+        }
+      });
+      renderCustomTextBoxes();
+      renderNodeLabels();
+      renderCustomTextBoxesTable();
+      scheduleSaveGraphState();
+    }
+
+    function deleteSelectedTextItems() {
+      if (selectedTextItemKeys.size === 0) return;
+      const keys = Array.from(selectedTextItemKeys);
+      keys.forEach(selKey => {
+        if (selKey.startsWith('tb:')) {
+          const id = selKey.slice(3);
+          const idx = customTextBoxes.findIndex(item => item.id === id);
+          if (idx !== -1) customTextBoxes.splice(idx, 1);
+        } else if (selKey.startsWith('node:')) {
+          const node = getNode(selKey.slice(5));
+          if (node) {
+            node.name = '';
+            delete node.labelLat;
+            delete node.labelLng;
+            delete node.labelWidth;
+            delete node.labelColor;
+            delete node.labelAngle;
+          }
+        }
+      });
+      selectedTextItemKeys.clear();
+      updateTextSelectionBar();
+      renderCustomTextBoxes();
+      renderNodeLabels();
+      renderSidebarAndTables();
+      scheduleSaveGraphState();
+    }
+
+    function autoResizeSidebarTextarea(el) {
+      if (!el) return;
+      el.style.height = '24px';
+      el.style.height = `${Math.max(24, el.scrollHeight)}px`;
+    }
+
+    function onSidebarTextBoxInput(id, el) {
+      const tb = customTextBoxes.find(item => item.id === id);
+      if (!tb) return;
+      tb.text = el.value;
+      autoResizeSidebarTextarea(el);
+      const mapInput = document.querySelector(`.map-textbox-card[data-sel-key="tb:${CSS.escape(id)}"] .map-textbox-input`);
+      if (mapInput) {
+        mapInput.value = tb.text;
+        autoResizeTextBoxInput(mapInput, { width: tb.width });
+      }
+      scheduleSaveGraphState();
+    }
+
+    function onSidebarTextBoxKeydown(ev, el) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        el.blur();
+      }
+    }
+
     function renderCustomTextBoxesTable() {
       const tbody = document.querySelector('#textBoxesTable tbody');
       if (!tbody) return;
@@ -2970,13 +3259,13 @@
         return;
       }
       tbody.innerHTML = visibleBoxes.map((tb, idx) => {
-        const preview = (tb.text || '').trim();
-        const label = preview ? escapeHtml(preview) : '<span style="color:var(--text-muted);font-style:italic;">(Kosong)</span>';
         const currentBg = tb.color || '#0f172a';
         return `
           <tr>
             <td class="mono" style="color:var(--accent);font-weight:700;">T${idx + 1}</td>
-            <td style="max-width:130px;word-break:break-word;">${label}</td>
+            <td style="max-width:140px;">
+              <textarea class="sidebar-textbox-input" rows="1" placeholder="(Kosong)" aria-label="Edit teks T${idx + 1}" oninput="onSidebarTextBoxInput('${escapeHtml(tb.id)}', this)" onkeydown="onSidebarTextBoxKeydown(event, this)">${escapeHtml(tb.text || '')}</textarea>
+            </td>
             <td class="text-right">
               <div class="textbox-actions-cell">
                 <button type="button" class="textbox-color-btn" style="background:${escapeHtml(currentBg)};" title="Ubah warna kotak teks" aria-label="Ubah warna kotak teks" onclick="toggleTextBoxColorPopover(event, '${escapeHtml(tb.id)}')"></button>
@@ -2986,6 +3275,7 @@
           </tr>
         `;
       }).join('');
+      tbody.querySelectorAll('.sidebar-textbox-input').forEach(autoResizeSidebarTextarea);
     }
 
     function attachEdgeRotateBehavior(el, marker, getAngle, setAngle, isEditingFn = null) {
@@ -3041,6 +3331,181 @@
       });
     }
 
+    function createEditableTextBoxMarker(lat, lng, adapter, targetLayer, zIndexOffset = 600) {
+      const isSelected = selectedTextItemKeys.has(adapter.selKey);
+      const icon = L.divIcon({
+        className: 'map-textbox-marker-icon',
+        html: `
+          <div class="map-textbox-card${isSelected ? ' is-selected' : ''}" data-sel-key="${escapeHtml(adapter.selKey)}" title="Klik: pilih · Ctrl+Klik: pilih banyak · Tengah: geser · Pinggir: putar 360° · Klik 2x: edit">
+            <textarea class="map-textbox-input" rows="1" placeholder="${escapeHtml(adapter.placeholder || 'Ketik...')}" aria-label="${escapeHtml(adapter.ariaLabel || 'Kotak teks di peta')}">${escapeHtml(adapter.getText() || '')}</textarea>
+            <span class="map-textbox-resize" title="Tarik untuk perkecil / perbesar">
+              <svg width="7" height="7" viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                <line x1="2" y1="7" x2="7" y2="2"/>
+                <line x1="5" y1="7" x2="7" y2="5"/>
+              </svg>
+            </span>
+          </div>
+        `,
+        iconSize: null,
+        iconAnchor: [0, 0]
+      });
+
+      const marker = L.marker([lat, lng], {
+        icon,
+        draggable: true,
+        zIndexOffset
+      }).addTo(targetLayer);
+
+      let wasDragged = false;
+      marker.on('dragstart', () => {
+        wasDragged = true;
+      });
+      marker.on('dragend', (ev) => {
+        const pos = ev.target.getLatLng();
+        adapter.onPositionChange(pos.lat, pos.lng);
+        scheduleSaveGraphState();
+        setTimeout(() => { wasDragged = false; }, 0);
+      });
+
+      const el = marker.getElement();
+      if (!el) return;
+
+      const cardEl = el.querySelector('.map-textbox-card');
+      const inputEl = el.querySelector('.map-textbox-input');
+      const resizeHandle = el.querySelector('.map-textbox-resize');
+      if (!cardEl || !inputEl) return;
+
+      const bgColor = adapter.getColor();
+      if (bgColor) {
+        const textColor = getContrastTextColor(bgColor);
+        cardEl.style.background = bgColor;
+        cardEl.style.color = textColor;
+        inputEl.style.color = textColor;
+      }
+
+      const initAngle = adapter.getAngle();
+      if (typeof initAngle === 'number') {
+        cardEl.style.setProperty('--label-angle', `${initAngle}deg`);
+      }
+      attachEdgeRotateBehavior(
+        cardEl,
+        marker,
+        () => adapter.getAngle() || 0,
+        (deg) => { adapter.setAngle(deg); },
+        () => cardEl.classList.contains('is-editing')
+      );
+
+      autoResizeTextBoxInput(inputEl, { width: adapter.getWidth() });
+
+      const enterEditMode = () => {
+        cardEl.classList.add('is-editing');
+        if (marker.dragging) marker.dragging.disable();
+        setTimeout(() => {
+          inputEl.focus();
+          const len = inputEl.value.length;
+          inputEl.setSelectionRange(len, len);
+        }, 0);
+      };
+
+      const exitEditMode = () => {
+        cardEl.classList.remove('is-editing');
+        if (marker.dragging) marker.dragging.enable();
+        if (adapter.onEditExit) adapter.onEditExit();
+      };
+
+      cardEl.addEventListener('click', (e) => {
+        if (wasDragged || cardEl.classList.contains('is-editing')) return;
+        e.stopPropagation();
+        toggleTextItemSelection(adapter.selKey, e.ctrlKey || e.metaKey);
+      });
+
+      cardEl.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        enterEditMode();
+      });
+
+      L.DomEvent.disableClickPropagation(inputEl);
+      ['mousedown', 'pointerdown', 'touchstart', 'dblclick'].forEach(evtName => {
+        inputEl.addEventListener(evtName, (e) => {
+          if (cardEl.classList.contains('is-editing')) {
+            e.stopPropagation();
+          }
+        });
+      });
+
+      inputEl.addEventListener('input', () => {
+        adapter.setText(inputEl.value);
+        autoResizeTextBoxInput(inputEl, { width: adapter.getWidth() });
+        if (adapter.onInputSync) adapter.onInputSync();
+        scheduleSaveGraphState();
+      });
+
+      inputEl.addEventListener('blur', () => {
+        exitEditMode();
+      });
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          inputEl.blur();
+        }
+      });
+
+      if (adapter.shouldFocus) {
+        enterEditMode();
+      }
+
+      if (resizeHandle) {
+        L.DomEvent.disableClickPropagation(resizeHandle);
+        const startResize = (clientX) => {
+          const startX = clientX;
+          const startW = parseFloat(getComputedStyle(inputEl).width) || inputEl.offsetWidth || 96;
+          const labelScale = getMapLabelScale();
+          if (marker.dragging) marker.dragging.disable();
+          map.dragging.disable();
+
+          const onMove = (moveEv) => {
+            const pt = moveEv.touches ? moveEv.touches[0] : moveEv;
+            const deltaX = (pt.clientX - startX) / labelScale;
+            const newW = Math.round(Math.max(24, startW + deltaX));
+            adapter.setWidth(newW);
+            autoResizeTextBoxInput(inputEl, { width: newW });
+          };
+
+          const onEnd = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onEnd);
+            window.removeEventListener('touchmove', onMove);
+            window.removeEventListener('touchend', onEnd);
+            if (!cardEl.classList.contains('is-editing') && marker.dragging) {
+              marker.dragging.enable();
+            }
+            map.dragging.enable();
+            scheduleSaveGraphState();
+          };
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onEnd);
+          window.addEventListener('touchmove', onMove, { passive: false });
+          window.addEventListener('touchend', onEnd);
+        };
+
+        resizeHandle.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          e.stopPropagation();
+          e.preventDefault();
+          startResize(e.clientX);
+        });
+        resizeHandle.addEventListener('touchstart', (e) => {
+          e.stopPropagation();
+          if (e.touches && e.touches[0]) {
+            startResize(e.touches[0].clientX);
+          }
+        }, { passive: false });
+      }
+    }
+
     function renderCustomTextBoxes(focusId = null) {
       textBoxesLayer.clearLayers();
       const focusCtx = getFocusedPathEdgeKeys();
@@ -3049,166 +3514,84 @@
         if (!isTextBoxVisibleInCurrentPath(tb, focusCtx)) {
           return;
         }
-        const icon = L.divIcon({
-          className: 'map-textbox-marker-icon',
-          html: `
-            <div class="map-textbox-card" data-textbox-id="${escapeHtml(tb.id)}" title="Tengah: geser · Pinggir kiri/kanan: putar 360° · Klik kiri 2x: edit teks">
-              <textarea class="map-textbox-input" rows="1" placeholder="Ketik..." aria-label="Kotak teks di peta">${escapeHtml(tb.text || '')}</textarea>
-              <span class="map-textbox-resize" title="Tarik untuk perkecil / perbesar">
-                <svg width="7" height="7" viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-                  <line x1="2" y1="7" x2="7" y2="2"/>
-                  <line x1="5" y1="7" x2="7" y2="5"/>
-                </svg>
-              </span>
-            </div>
-          `,
-          iconSize: null,
-          iconAnchor: [0, 0]
-        });
-
-        const marker = L.marker([tb.lat, tb.lng], {
-          icon,
-          draggable: true,
-          zIndexOffset: 600
-        }).addTo(textBoxesLayer);
-
-        marker.on('dragend', (ev) => {
-          const pos = ev.target.getLatLng();
-          tb.lat = pos.lat;
-          tb.lng = pos.lng;
-          scheduleSaveGraphState();
-        });
-
-        const el = marker.getElement();
-        if (!el) return;
-
-        const cardEl = el.querySelector('.map-textbox-card');
-        const inputEl = el.querySelector('.map-textbox-input');
-        const resizeHandle = el.querySelector('.map-textbox-resize');
-
-        if (!cardEl || !inputEl) return;
-
-        if (tb.color) {
-          const textColor = getContrastTextColor(tb.color);
-          cardEl.style.background = tb.color;
-          cardEl.style.color = textColor;
-          inputEl.style.color = textColor;
-        }
-
-        if (typeof tb.angle === 'number') {
-          cardEl.style.setProperty('--label-angle', `${tb.angle}deg`);
-        }
-        attachEdgeRotateBehavior(
-          cardEl,
-          marker,
-          () => tb.angle || 0,
-          (deg) => { tb.angle = deg; },
-          () => cardEl.classList.contains('is-editing')
-        );
-
-        autoResizeTextBoxInput(inputEl, tb);
-
-        const enterEditMode = () => {
-          cardEl.classList.add('is-editing');
-          if (marker.dragging) marker.dragging.disable();
-          setTimeout(() => {
-            inputEl.focus();
-            const len = inputEl.value.length;
-            inputEl.setSelectionRange(len, len);
-          }, 0);
-        };
-
-        const exitEditMode = () => {
-          cardEl.classList.remove('is-editing');
-          if (marker.dragging) marker.dragging.enable();
-          renderCustomTextBoxesTable();
-        };
-
-        cardEl.addEventListener('dblclick', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          enterEditMode();
-        });
-
-        L.DomEvent.disableClickPropagation(inputEl);
-        ['mousedown', 'pointerdown', 'touchstart', 'dblclick'].forEach(evtName => {
-          inputEl.addEventListener(evtName, (e) => {
-            if (cardEl.classList.contains('is-editing')) {
-              e.stopPropagation();
-            }
-          });
-        });
-
-        inputEl.addEventListener('input', () => {
-          tb.text = inputEl.value;
-          autoResizeTextBoxInput(inputEl, tb);
-          renderCustomTextBoxesTable();
-          scheduleSaveGraphState();
-        });
-
-        inputEl.addEventListener('blur', () => {
-          exitEditMode();
-        });
-
-        inputEl.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            inputEl.blur();
+        createEditableTextBoxMarker(tb.lat, tb.lng, {
+          selKey: `tb:${tb.id}`,
+          placeholder: 'Ketik...',
+          ariaLabel: 'Kotak teks di peta',
+          shouldFocus: Boolean(focusId && tb.id === focusId),
+          getText: () => tb.text || '',
+          setText: (val) => { tb.text = val; },
+          getWidth: () => tb.width,
+          setWidth: (w) => { tb.width = w; },
+          getColor: () => tb.color,
+          getAngle: () => tb.angle || 0,
+          setAngle: (deg) => { tb.angle = deg; },
+          onPositionChange: (lat, lng) => {
+            tb.lat = lat;
+            tb.lng = lng;
+          },
+          onInputSync: () => {
+            renderCustomTextBoxesTable();
+          },
+          onEditExit: () => {
+            renderCustomTextBoxesTable();
           }
-        });
+        }, textBoxesLayer, 600);
+      });
+    }
 
-        if (focusId && tb.id === focusId) {
-          enterEditMode();
+    function getDefaultNodeLabelLatLng(node) {
+      const pt = map.latLngToLayerPoint([node.lat, node.lng]);
+      return map.layerPointToLatLng(L.point(pt.x, pt.y - 26));
+    }
+
+    function renderNodeLabels() {
+      nodeLabelsLayer.clearLayers();
+      if (!showNodes || !showNodeNames) return;
+
+      const isSingleFocus = activePathId !== 'ALL';
+      const focusedPath = isSingleFocus ? predefinedPaths.find(p => p.id === activePathId) : null;
+      const activeNodeSet = new Set(focusedPath ? focusedPath.nodes : []);
+
+      nodes.forEach(n => {
+        if (isSingleFocus && !activeNodeSet.has(n.id)) return;
+        const textVal = n.name || '';
+        if (!textVal.trim()) return;
+
+        if (typeof n.labelLat !== 'number' || typeof n.labelLng !== 'number') {
+          const defPos = getDefaultNodeLabelLatLng(n);
+          n.labelLat = defPos.lat;
+          n.labelLng = defPos.lng;
         }
 
-        if (resizeHandle) {
-          L.DomEvent.disableClickPropagation(resizeHandle);
-          const startResize = (clientX) => {
-            const startX = clientX;
-            const startW = parseFloat(getComputedStyle(inputEl).width) || inputEl.offsetWidth || 96;
-            const labelScale = getMapLabelScale();
-            if (marker.dragging) marker.dragging.disable();
-            map.dragging.disable();
-
-            const onMove = (moveEv) => {
-              const pt = moveEv.touches ? moveEv.touches[0] : moveEv;
-              const deltaX = (pt.clientX - startX) / labelScale;
-              const newW = Math.round(Math.min(520, Math.max(24, startW + deltaX)));
-              tb.width = newW;
-              autoResizeTextBoxInput(inputEl, tb);
-            };
-
-            const onEnd = () => {
-              window.removeEventListener('mousemove', onMove);
-              window.removeEventListener('mouseup', onEnd);
-              window.removeEventListener('touchmove', onMove);
-              window.removeEventListener('touchend', onEnd);
-              if (!cardEl.classList.contains('is-editing') && marker.dragging) {
-                marker.dragging.enable();
-              }
-              map.dragging.enable();
-              scheduleSaveGraphState();
-            };
-
-            window.addEventListener('mousemove', onMove);
-            window.addEventListener('mouseup', onEnd);
-            window.addEventListener('touchmove', onMove, { passive: false });
-            window.addEventListener('touchend', onEnd);
-          };
-
-          resizeHandle.addEventListener('mousedown', (e) => {
-            if (e.button !== 0) return;
-            e.stopPropagation();
-            e.preventDefault();
-            startResize(e.clientX);
-          });
-          resizeHandle.addEventListener('touchstart', (e) => {
-            e.stopPropagation();
-            if (e.touches && e.touches[0]) {
-              startResize(e.touches[0].clientX);
+        createEditableTextBoxMarker(n.labelLat, n.labelLng, {
+          selKey: `node:${n.id}`,
+          placeholder: 'Nama simpul...',
+          ariaLabel: `Label simpul ${n.id}`,
+          shouldFocus: false,
+          getText: () => n.name || '',
+          setText: (val) => { n.name = val; },
+          getWidth: () => typeof n.labelWidth === 'number' ? n.labelWidth : null,
+          setWidth: (w) => { n.labelWidth = w; },
+          getColor: () => n.labelColor || null,
+          getAngle: () => n.labelAngle || 0,
+          setAngle: (deg) => { n.labelAngle = deg; },
+          onPositionChange: (lat, lng) => {
+            n.labelLat = lat;
+            n.labelLng = lng;
+          },
+          onInputSync: () => {
+            const sideInput = document.querySelector(`#nodesTable .node-name-input[data-node-id="${CSS.escape(n.id)}"]`);
+            if (sideInput) sideInput.value = n.name || '';
+          },
+          onEditExit: () => {
+            if (!(n.name || '').trim()) {
+              n.name = '';
+              renderNodeLabels();
             }
-          }, { passive: false });
-        }
+            renderSidebarAndTables();
+          }
+        }, nodeLabelsLayer, 620);
       });
     }
 
@@ -3703,14 +4086,10 @@
           if (selectedVertexId === n.id) extraClass += ' node-selected';
 
           const safeName = escapeHtml((n.name || '').trim());
-          const nameBadge = (showNodeNames && safeName)
-            ? `<div class="graph-node-name">${safeName}</div>`
-            : '';
-
           const nodeIdLabel = showNodeIds ? escapeHtml(n.id) : '';
           const icon = L.divIcon({
             className: '',
-            html: `<div class="graph-node-wrap" data-node-id="${escapeHtml(n.id)}">${nameBadge}<div class="graph-node-marker ${extraClass}">${nodeIdLabel}</div></div>`,
+            html: `<div class="graph-node-wrap" data-node-id="${escapeHtml(n.id)}"><div class="graph-node-marker ${extraClass}">${nodeIdLabel}</div></div>`,
             iconSize: n.role === 'mid' ? [30, 30] : [36, 36],
             iconAnchor: n.role === 'mid' ? [15, 15] : [18, 18]
           });
@@ -3740,23 +4119,10 @@
             const newLatLng = ev.target.getLatLng();
             await onNodeDragged(n.id, newLatLng.lat, newLatLng.lng);
           });
-
-          const nEl = marker.getElement();
-          const nNameEl = nEl ? nEl.querySelector('.graph-node-name') : null;
-          if (nNameEl) {
-            if (typeof n.labelAngle === 'number') {
-              nNameEl.style.setProperty('--label-angle', `${n.labelAngle}deg`);
-            }
-            attachEdgeRotateBehavior(
-              nNameEl,
-              marker,
-              () => n.labelAngle || 0,
-              (deg) => { n.labelAngle = deg; }
-            );
-          }
         });
       }
 
+      renderNodeLabels();
       scheduleNearbyPoisUpdate();
     }
 
@@ -4153,6 +4519,7 @@
         pushDomOccupied('.edge-weight-label', 5);
       }
       pushDomOccupied('.custom-textbox-wrap', 5);
+      pushDomOccupied('.map-textbox-card', 5);
 
       const { maxPois, scale: poiScale, opacity: poiOpacity, padX, padY } = zoomConfig;
       let placed = 0;
@@ -4724,8 +5091,7 @@
     function onNodeNameBlur(nodeId, inputEl) {
       const node = getNode(nodeId);
       if (!node) return;
-      const trimmed = inputEl.value.trim();
-      node.name = trimmed || `Simpul ${node.id}`;
+      node.name = inputEl.value.trim();
       inputEl.value = node.name;
       renderMapGraph();
       // Tunda render tabel agar fokus ke input lain tidak terpotong
@@ -5170,30 +5536,6 @@
     }
 
     let isFocusMode = false;
-    let isHeaderHidden = false;
-
-    function toggleHeaderVisibility(forceState = null) {
-      isHeaderHidden = typeof forceState === 'boolean' ? forceState : !isHeaderHidden;
-      document.body.classList.toggle('header-hidden', isHeaderHidden);
-
-      const btnHeader = document.getElementById('btnHideHeader');
-      if (btnHeader) btnHeader.setAttribute('aria-pressed', isHeaderHidden ? 'true' : 'false');
-
-      const btnMap = document.getElementById('btnToggleHeaderMap');
-      if (btnMap) {
-        btnMap.classList.toggle('active', isHeaderHidden);
-        btnMap.setAttribute('aria-pressed', isHeaderHidden ? 'true' : 'false');
-        btnMap.title = isHeaderHidden ? 'Tampilkan judul & toolbar atas' : 'Sembunyikan judul & toolbar atas';
-        btnMap.innerHTML = isHeaderHidden
-          ? '<svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>'
-          : '<svg class="icon" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>';
-      }
-
-      if (typeof map !== 'undefined' && map) {
-        requestAnimationFrame(() => map.invalidateSize());
-        setTimeout(() => map.invalidateSize(), 180);
-      }
-    }
 
     function applyFocusModeUI(active) {
       isFocusMode = active;
@@ -5259,6 +5601,11 @@
       if (ev.key === 'Escape' && isFocusMode) {
         ev.preventDefault();
         exitFocusMode();
+        return;
+      }
+      if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedTextItemKeys.size > 0) {
+        ev.preventDefault();
+        deleteSelectedTextItems();
         return;
       }
       if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedVertexId) {
@@ -5327,6 +5674,9 @@
     }
 
     map.on('click', async (e) => {
+      if (selectedTextItemKeys.size > 0) {
+        clearTextSelection();
+      }
       if (endpointPlacementStep === 0) return;
 
       const lat = Number(e.latlng.lat.toFixed(5));

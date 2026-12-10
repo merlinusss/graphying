@@ -1513,6 +1513,11 @@
       border-color: rgba(148, 163, 184, 0.65);
     }
 
+    .map-textbox-card:not(.is-selected):not(.is-editing),
+    .edge-weight-label:not(.is-selected) {
+      cursor: pointer !important;
+    }
+
     .map-textbox-card.is-selected {
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.38), 0 4px 12px rgba(0, 0, 0, 0.5);
@@ -1656,19 +1661,21 @@
 
     .map-textbox-resize {
       position: absolute;
-      right: -2px;
-      bottom: -2px;
-      width: 10px;
-      height: 10px;
-      cursor: nwse-resize;
+      right: -4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 8px;
+      height: 14px;
+      cursor: ew-resize;
       opacity: 0;
-      color: var(--text-secondary);
+      color: var(--accent);
       display: inline-flex;
-      align-items: flex-end;
-      justify-content: flex-end;
+      align-items: center;
+      justify-content: center;
       transition: opacity 0.15s ease;
     }
 
+    .map-textbox-card.is-selected:hover .map-textbox-resize,
     .map-textbox-resize:hover {
       opacity: 1;
     }
@@ -2704,11 +2711,13 @@
         map.setBearing(deg);
       }
       syncRotationUI(deg);
+      scheduleSaveGraphState();
     }
 
     map.on('rotate', () => {
       if (typeof map.getBearing === 'function') {
         syncRotationUI(map.getBearing());
+        scheduleSaveGraphState();
       }
     });
 
@@ -2846,6 +2855,7 @@
           showNearbyPois,
           activePathPalette,
           mapObjectScale,
+          mapRotationDeg,
           poiScaleFactor,
           poiDensityLevel
         };
@@ -2921,6 +2931,9 @@
         }
         if (typeof parsed.mapObjectScale === 'number' && Number.isFinite(parsed.mapObjectScale)) {
           mapObjectScale = Math.min(1.3, Math.max(0.5, parsed.mapObjectScale));
+        }
+        if (typeof parsed.mapRotationDeg === 'number' && Number.isFinite(parsed.mapRotationDeg)) {
+          setMapRotation(parsed.mapRotationDeg);
         }
         if (typeof parsed.poiScaleFactor === 'number' && Number.isFinite(parsed.poiScaleFactor)) {
           poiScaleFactor = Math.min(1.6, Math.max(0.5, parsed.poiScaleFactor));
@@ -3155,13 +3168,46 @@
       }
     }
 
-    function attachGroupDragBehavior(marker, selKey, setPos) {
-      selectableMarkerByKey.set(selKey, { marker, setPos });
-      let dragStartLatLng = null;
+    function attachGroupDragBehavior(marker, selKey, setPos, rotateMeta = null) {
+      selectableMarkerByKey.set(selKey, {
+        marker,
+        setPos,
+        el: rotateMeta ? rotateMeta.el : null,
+        getAngle: rotateMeta ? rotateMeta.getAngle : null,
+        setAngle: rotateMeta ? rotateMeta.setAngle : null
+      });
+      let dragStartCenter = null;
+      let dragStartProjected = null;
+      let lastDx = 0;
+      let lastDy = 0;
       let groupSnapshots = [];
 
+      const getMarkerVisualCenter = (m) => {
+        const root = m.getElement();
+        if (!root) return null;
+        const inner = root.querySelector('.map-textbox-card, .edge-weight-label') || root;
+        const r = inner.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      };
+
+      const screenDeltaToLayerDelta = (dx, dy) => {
+        const deg = typeof map.getBearing === 'function'
+          ? map.getBearing()
+          : (typeof mapRotationDeg === 'number' ? mapRotationDeg : 0);
+        const rad = -(deg * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        return {
+          rx: dx * cos - dy * sin,
+          ry: dx * sin + dy * cos
+        };
+      };
+
       marker.on('dragstart', () => {
-        dragStartLatLng = marker.getLatLng();
+        dragStartCenter = getMarkerVisualCenter(marker);
+        dragStartProjected = map.project(marker.getLatLng());
+        lastDx = 0;
+        lastDy = 0;
         groupSnapshots = [];
         if (selectedTextItemKeys.has(selKey) && selectedTextItemKeys.size > 1) {
           selectedTextItemKeys.forEach(otherKey => {
@@ -3170,7 +3216,7 @@
             if (entry && entry.marker) {
               groupSnapshots.push({
                 marker: entry.marker,
-                start: entry.marker.getLatLng(),
+                startProjected: map.project(entry.marker.getLatLng()),
                 setPos: entry.setPos
               });
             }
@@ -3179,31 +3225,42 @@
       });
 
       marker.on('drag', () => {
-        if (!dragStartLatLng || groupSnapshots.length === 0) return;
-        const cur = marker.getLatLng();
-        const dLat = cur.lat - dragStartLatLng.lat;
-        const dLng = cur.lng - dragStartLatLng.lng;
+        if (!dragStartCenter) return;
+        const curCenter = getMarkerVisualCenter(marker);
+        if (!curCenter) return;
+        lastDx = curCenter.x - dragStartCenter.x;
+        lastDy = curCenter.y - dragStartCenter.y;
+        if (groupSnapshots.length === 0) return;
+        const { rx, ry } = screenDeltaToLayerDelta(lastDx, lastDy);
         groupSnapshots.forEach(item => {
-          item.marker.setLatLng([item.start.lat + dLat, item.start.lng + dLng]);
+          const nextLatLng = map.unproject(
+            L.point(item.startProjected.x + rx, item.startProjected.y + ry)
+          );
+          item.marker.setLatLng(nextLatLng);
         });
       });
 
       marker.on('dragend', () => {
-        if (!dragStartLatLng || groupSnapshots.length === 0) {
-          dragStartLatLng = null;
-          groupSnapshots = [];
-          return;
+        if (dragStartCenter && dragStartProjected) {
+          const { rx, ry } = screenDeltaToLayerDelta(lastDx, lastDy);
+          const draggedLatLng = map.unproject(
+            L.point(dragStartProjected.x + rx, dragStartProjected.y + ry)
+          );
+          marker.setLatLng(draggedLatLng);
+          setPos(draggedLatLng.lat, draggedLatLng.lng);
+
+          groupSnapshots.forEach(item => {
+            const nextLatLng = map.unproject(
+              L.point(item.startProjected.x + rx, item.startProjected.y + ry)
+            );
+            item.marker.setLatLng(nextLatLng);
+            item.setPos(nextLatLng.lat, nextLatLng.lng);
+          });
         }
-        const endPos = marker.getLatLng();
-        const dLat = endPos.lat - dragStartLatLng.lat;
-        const dLng = endPos.lng - dragStartLatLng.lng;
-        groupSnapshots.forEach(item => {
-          const nextLat = item.start.lat + dLat;
-          const nextLng = item.start.lng + dLng;
-          item.marker.setLatLng([nextLat, nextLng]);
-          item.setPos(nextLat, nextLng);
-        });
-        dragStartLatLng = null;
+        dragStartCenter = null;
+        dragStartProjected = null;
+        lastDx = 0;
+        lastDy = 0;
         groupSnapshots = [];
       });
     }
@@ -3226,6 +3283,17 @@
       if (countEl) countEl.textContent = `${count} dipilih`;
       document.querySelectorAll('.map-textbox-card[data-sel-key], .edge-weight-label[data-sel-key]').forEach(card => {
         card.classList.toggle('is-selected', selectedTextItemKeys.has(card.dataset.selKey));
+      });
+      selectableMarkerByKey.forEach((entry, key) => {
+        if (!entry || !entry.marker || !entry.marker.dragging) return;
+        const el = entry.marker.getElement();
+        const card = el ? el.querySelector('.map-textbox-card') : null;
+        const isEditing = card ? card.classList.contains('is-editing') : false;
+        if (selectedTextItemKeys.has(key) && !isEditing) {
+          entry.marker.dragging.enable();
+        } else {
+          entry.marker.dragging.disable();
+        }
       });
     }
 
@@ -3371,23 +3439,46 @@
       tbody.querySelectorAll('.sidebar-textbox-input').forEach(autoResizeSidebarTextarea);
     }
 
-    function attachEdgeRotateBehavior(el, marker, getAngle, setAngle, isEditingFn = null) {
+    const ROTATE_CURSOR_CSS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-2.64-6.36' stroke='%230f172a' stroke-width='4.5'/%3E%3Cpolyline points='21 3 21 9 15 9' stroke='%230f172a' stroke-width='4.5'/%3E%3Cpath d='M21 12a9 9 0 1 1-2.64-6.36'/%3E%3Cpolyline points='21 3 21 9 15 9'/%3E%3C/svg%3E") 10 10, alias`;
+
+    function attachEdgeRotateBehavior(el, marker, getAngle, setAngle, isEditingFn = null, isSelectedFn = null, selKey = null) {
       if (!el) return;
-      const isOnEdge = (clientX) => {
+      const isOnCorner = (clientX, clientY) => {
         const rect = el.getBoundingClientRect();
-        const edgeZone = Math.min(10, Math.max(5, rect.width * 0.2));
-        return (clientX - rect.left <= edgeZone) || (rect.right - clientX <= edgeZone);
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const scale = getMapLabelScale() || 1;
+        const visualAngle = (getAngle() || 0) + (typeof mapRotationDeg === 'number' ? mapRotationDeg : 0);
+        const rad = -(visualAngle * Math.PI) / 180;
+        const dx = (clientX - cx) / scale;
+        const dy = (clientY - cy) / scale;
+        const localX = dx * Math.cos(rad) - dy * Math.sin(rad);
+        const localY = dx * Math.sin(rad) + dy * Math.cos(rad);
+        const w = el.offsetWidth || (rect.width / scale);
+        const h = el.offsetHeight || (rect.height / scale);
+        const halfW = w / 2;
+        const halfH = h / 2;
+        const cornerX = Math.min(11, Math.max(6, w * 0.22));
+        const cornerY = Math.min(11, Math.max(6, h * 0.38));
+        return Math.abs(localX) >= Math.max(0, halfW - cornerX) && Math.abs(localY) >= Math.max(0, halfH - cornerY);
       };
 
       el.addEventListener('mousemove', (e) => {
         if (isEditingFn && isEditingFn()) return;
-        el.style.cursor = isOnEdge(e.clientX) ? 'grab' : 'move';
+        if (e.target && e.target.closest && e.target.closest('.map-textbox-resize')) return;
+        if (isSelectedFn && !isSelectedFn()) {
+          el.style.cursor = 'pointer';
+          return;
+        }
+        el.style.cursor = isOnCorner(e.clientX, e.clientY) ? ROTATE_CURSOR_CSS : 'move';
       });
 
       el.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
         if (isEditingFn && isEditingFn()) return;
-        if (!isOnEdge(e.clientX)) return;
+        if (e.target && e.target.closest && e.target.closest('.map-textbox-resize')) return;
+        if (isSelectedFn && !isSelectedFn()) return;
+        if (!isOnCorner(e.clientX, e.clientY)) return;
 
         e.stopPropagation();
         e.preventDefault();
@@ -3397,25 +3488,48 @@
         const startPointerAngle = Math.atan2(e.clientY - centerY, e.clientX - centerX) * 180 / Math.PI;
         const baseAngle = getAngle() || 0;
 
+        const groupRotateTargets = [];
+        if (selKey && selectedTextItemKeys.has(selKey) && selectedTextItemKeys.size > 1) {
+          selectedTextItemKeys.forEach(otherKey => {
+            if (otherKey === selKey) return;
+            const entry = selectableMarkerByKey.get(otherKey);
+            if (entry && entry.el && entry.getAngle && entry.setAngle) {
+              groupRotateTargets.push({
+                el: entry.el,
+                baseAngle: entry.getAngle() || 0,
+                setAngle: entry.setAngle
+              });
+            }
+          });
+        }
+
         if (marker && marker.dragging) marker.dragging.disable();
         map.dragging.disable();
-        el.style.cursor = 'grabbing';
+        el.style.cursor = ROTATE_CURSOR_CSS;
 
         const onMove = (mv) => {
           const curPointerAngle = Math.atan2(mv.clientY - centerY, mv.clientX - centerX) * 180 / Math.PI;
-          const nextAngle = Math.round(baseAngle + (curPointerAngle - startPointerAngle));
+          const deltaAngle = curPointerAngle - startPointerAngle;
+          const nextAngle = Math.round(baseAngle + deltaAngle);
           el.style.setProperty('--label-angle', `${nextAngle}deg`);
           setAngle(nextAngle);
+          groupRotateTargets.forEach(t => {
+            const otherNext = Math.round(t.baseAngle + deltaAngle);
+            t.el.style.setProperty('--label-angle', `${otherNext}deg`);
+            t.setAngle(otherNext);
+          });
         };
 
         const onUp = () => {
           window.removeEventListener('mousemove', onMove);
           window.removeEventListener('mouseup', onUp);
-          if (marker && marker.dragging && !(isEditingFn && isEditingFn())) {
+          el.dataset.justRotated = '1';
+          setTimeout(() => { delete el.dataset.justRotated; }, 60);
+          if (marker && marker.dragging && !(isEditingFn && isEditingFn()) && (!isSelectedFn || isSelectedFn())) {
             marker.dragging.enable();
           }
           map.dragging.enable();
-          el.style.cursor = 'grab';
+          el.style.cursor = ROTATE_CURSOR_CSS;
           scheduleSaveGraphState();
         };
 
@@ -3429,12 +3543,11 @@
       const icon = L.divIcon({
         className: 'map-textbox-marker-icon',
         html: `
-          <div class="map-textbox-card${isSelected ? ' is-selected' : ''}" data-sel-key="${escapeHtml(adapter.selKey)}" title="Klik: pilih · Ctrl+Klik: pilih banyak · Tengah: geser · Pinggir: putar 360° · Klik 2x: edit">
+          <div class="map-textbox-card${isSelected ? ' is-selected' : ''}" data-sel-key="${escapeHtml(adapter.selKey)}" title="Klik: pilih · 4 sudut: putar 360° · Tengah: geser · Klik 2x: edit">
             <textarea class="map-textbox-input" rows="1" placeholder="${escapeHtml(adapter.placeholder || 'Ketik...')}" aria-label="${escapeHtml(adapter.ariaLabel || 'Kotak teks di peta')}">${escapeHtml(adapter.getText() || '')}</textarea>
-            <span class="map-textbox-resize" title="Tarik untuk perkecil / perbesar">
-              <svg width="7" height="7" viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
-                <line x1="2" y1="7" x2="7" y2="2"/>
-                <line x1="5" y1="7" x2="7" y2="5"/>
+            <span class="map-textbox-resize" title="Tarik untuk ubah lebar kotak">
+              <svg width="4" height="12" viewBox="0 0 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <line x1="2" y1="2" x2="2" y2="10"/>
               </svg>
             </span>
           </div>
@@ -3445,7 +3558,7 @@
 
       const marker = L.marker([lat, lng], {
         icon,
-        draggable: true,
+        draggable: isSelected,
         zIndexOffset
       }).addTo(targetLayer);
 
@@ -3471,6 +3584,13 @@
       const resizeHandle = el.querySelector('.map-textbox-resize');
       if (!cardEl || !inputEl) return;
 
+      const existingEntry = selectableMarkerByKey.get(adapter.selKey);
+      if (existingEntry) {
+        existingEntry.el = cardEl;
+        existingEntry.getAngle = () => adapter.getAngle() || 0;
+        existingEntry.setAngle = (deg) => { adapter.setAngle(deg); };
+      }
+
       const bgColor = adapter.getColor();
       if (bgColor) {
         const textColor = getContrastTextColor(bgColor);
@@ -3488,7 +3608,9 @@
         marker,
         () => adapter.getAngle() || 0,
         (deg) => { adapter.setAngle(deg); },
-        () => cardEl.classList.contains('is-editing')
+        () => cardEl.classList.contains('is-editing'),
+        () => selectedTextItemKeys.has(adapter.selKey),
+        adapter.selKey
       );
 
       autoResizeTextBoxInput(inputEl, { width: adapter.getWidth() });
@@ -3505,12 +3627,15 @@
 
       const exitEditMode = () => {
         cardEl.classList.remove('is-editing');
-        if (marker.dragging) marker.dragging.enable();
+        if (marker.dragging) {
+          if (selectedTextItemKeys.has(adapter.selKey)) marker.dragging.enable();
+          else marker.dragging.disable();
+        }
         if (adapter.onEditExit) adapter.onEditExit();
       };
 
       cardEl.addEventListener('click', (e) => {
-        if (wasDragged || cardEl.classList.contains('is-editing')) return;
+        if (wasDragged || cardEl.dataset.justRotated || cardEl.classList.contains('is-editing')) return;
         e.stopPropagation();
         toggleTextItemSelection(adapter.selKey, isMultiSelectTextMode || e.ctrlKey || e.metaKey);
       });
@@ -3589,11 +3714,13 @@
 
         resizeHandle.addEventListener('mousedown', (e) => {
           if (e.button !== 0) return;
+          if (!selectedTextItemKeys.has(adapter.selKey)) return;
           e.stopPropagation();
           e.preventDefault();
           startResize(e.clientX);
         });
         resizeHandle.addEventListener('touchstart', (e) => {
+          if (!selectedTextItemKeys.has(adapter.selKey)) return;
           e.stopPropagation();
           if (e.touches && e.touches[0]) {
             startResize(e.touches[0].clientX);
@@ -4052,14 +4179,14 @@
           const isWSelected = selectedTextItemKeys.has(wSelKey);
           const labelIcon = L.divIcon({
             className: '',
-            html: `<span class="edge-weight-label${isWSelected ? ' is-selected' : ''}" data-sel-key="${escapeHtml(wSelKey)}" title="Klik: pilih · Tengah: geser posisi · Pinggir kiri/kanan: putar 360°">${e.weight} km</span>`,
+            html: `<span class="edge-weight-label${isWSelected ? ' is-selected' : ''}" data-sel-key="${escapeHtml(wSelKey)}" title="Klik: pilih · 4 sudut: putar 360° · Tengah: geser posisi">${e.weight} km</span>`,
             iconSize: null,
             iconAnchor: [0, 0]
           });
           const wMarker = L.marker(labelPos, {
             icon: labelIcon,
             interactive: true,
-            draggable: true,
+            draggable: isWSelected,
             zIndexOffset: 500
           }).addTo(weightLabelsLayer);
 
@@ -4082,8 +4209,14 @@
           const wEl = wMarker.getElement();
           const wSpan = wEl ? wEl.querySelector('.edge-weight-label') : null;
           if (wSpan) {
+            const wEntry = selectableMarkerByKey.get(wSelKey);
+            if (wEntry) {
+              wEntry.el = wSpan;
+              wEntry.getAngle = () => e.labelAngle || 0;
+              wEntry.setAngle = (deg) => { e.labelAngle = deg; };
+            }
             wSpan.addEventListener('click', (ev) => {
-              if (wDragged) return;
+              if (wDragged || wSpan.dataset.justRotated) return;
               ev.stopPropagation();
               toggleTextItemSelection(wSelKey, isMultiSelectTextMode || ev.ctrlKey || ev.metaKey);
             });
@@ -4098,7 +4231,10 @@
               wSpan,
               wMarker,
               () => e.labelAngle || 0,
-              (deg) => { e.labelAngle = deg; }
+              (deg) => { e.labelAngle = deg; },
+              null,
+              () => selectedTextItemKeys.has(wSelKey),
+              wSelKey
             );
           }
         }

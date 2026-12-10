@@ -1604,6 +1604,7 @@
       align-items: center;
       justify-content: flex-end;
       gap: 6px;
+      white-space: nowrap;
       position: relative;
     }
 
@@ -1625,10 +1626,8 @@
 
     .textbox-color-popover {
       display: none;
-      position: absolute;
-      right: 0;
-      top: calc(100% + 5px);
-      z-index: 1200;
+      position: fixed;
+      z-index: 3000;
       background: var(--bg-surface);
       border: 1px solid var(--border-default);
       border-radius: 8px;
@@ -2866,24 +2865,73 @@
       return luminance > 0.56 ? '#0f172a' : '#f8fafc';
     }
 
-    let openTextBoxColorId = null;
-    let openEdgeColorKey = null;
+    let openColorTargetKey = null;
+
+    function closeFloatingColorPopover() {
+      openColorTargetKey = null;
+      const pop = document.getElementById('sharedColorPopover');
+      if (pop) pop.classList.remove('open');
+    }
+
+    function openFloatingColorPopover(btnEl, targetKey, currentColor, onSelectColor) {
+      let pop = document.getElementById('sharedColorPopover');
+      if (!pop) {
+        pop = document.createElement('div');
+        pop.id = 'sharedColorPopover';
+        pop.className = 'textbox-color-popover';
+        pop.addEventListener('click', (e) => e.stopPropagation());
+        document.body.appendChild(pop);
+      }
+
+      if (openColorTargetKey === targetKey && pop.classList.contains('open')) {
+        closeFloatingColorPopover();
+        return;
+      }
+
+      openColorTargetKey = targetKey;
+      pop.innerHTML = '';
+      TEXTBOX_COLOR_OPTIONS.forEach(opt => {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = `textbox-color-swatch ${(currentColor || null) === opt.value ? 'active' : ''}`;
+        sw.style.background = opt.hex;
+        sw.title = opt.name;
+        sw.setAttribute('aria-label', opt.name);
+        sw.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onSelectColor(opt.value);
+          closeFloatingColorPopover();
+        });
+        pop.appendChild(sw);
+      });
+
+      pop.style.left = '-9999px';
+      pop.style.top = '-9999px';
+      pop.classList.add('open');
+
+      const btnRect = btnEl.getBoundingClientRect();
+      const popRect = pop.getBoundingClientRect();
+      const left = Math.min(window.innerWidth - popRect.width - 8, Math.max(8, btnRect.right - popRect.width));
+      const fitsBelow = (window.innerHeight - btnRect.bottom) >= (popRect.height + 10);
+      const top = fitsBelow
+        ? (btnRect.bottom + 5)
+        : Math.max(8, btnRect.top - popRect.height - 5);
+
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+    }
 
     function toggleTextBoxColorPopover(ev, id) {
       if (ev) ev.stopPropagation();
-      openEdgeColorKey = null;
-      openTextBoxColorId = openTextBoxColorId === id ? null : id;
-      document.querySelectorAll('.textbox-color-popover[data-textbox-id]').forEach(pop => {
-        pop.classList.toggle('open', pop.dataset.textboxId === openTextBoxColorId);
-      });
-      document.querySelectorAll('.textbox-color-popover[data-edge-key]').forEach(pop => pop.classList.remove('open'));
+      const tb = customTextBoxes.find(item => item.id === id);
+      if (!tb || !ev || !ev.currentTarget) return;
+      openFloatingColorPopover(ev.currentTarget, `tb:${id}`, tb.color || null, (val) => setCustomTextBoxColor(id, val));
     }
 
     function setCustomTextBoxColor(id, colorVal) {
       const tb = customTextBoxes.find(item => item.id === id);
       if (!tb) return;
       tb.color = colorVal || null;
-      openTextBoxColorId = null;
       renderCustomTextBoxes();
       renderCustomTextBoxesTable();
       scheduleSaveGraphState();
@@ -2891,30 +2939,23 @@
 
     function toggleEdgeColorPopover(ev, eKey) {
       if (ev) ev.stopPropagation();
-      openTextBoxColorId = null;
-      openEdgeColorKey = openEdgeColorKey === eKey ? null : eKey;
-      document.querySelectorAll('.textbox-color-popover[data-edge-key]').forEach(pop => {
-        pop.classList.toggle('open', pop.dataset.edgeKey === openEdgeColorKey);
-      });
-      document.querySelectorAll('.textbox-color-popover[data-textbox-id]').forEach(pop => pop.classList.remove('open'));
+      const edge = edges.find(item => edgeKey(item.from, item.to) === eKey);
+      if (!edge || !ev || !ev.currentTarget) return;
+      openFloatingColorPopover(ev.currentTarget, `edge:${eKey}`, edge.labelColor || null, (val) => setEdgeLabelColor(eKey, val));
     }
 
     function setEdgeLabelColor(eKey, colorVal) {
       const edge = edges.find(item => edgeKey(item.from, item.to) === eKey);
       if (!edge) return;
       edge.labelColor = colorVal || null;
-      openEdgeColorKey = null;
       renderMapGraph();
       renderSidebarAndTables();
       scheduleSaveGraphState();
     }
 
-    document.addEventListener('click', () => {
-      if (!openTextBoxColorId && !openEdgeColorKey) return;
-      openTextBoxColorId = null;
-      openEdgeColorKey = null;
-      document.querySelectorAll('.textbox-color-popover.open').forEach(pop => pop.classList.remove('open'));
-    });
+    document.addEventListener('click', closeFloatingColorPopover);
+    const tabTableEl = document.getElementById('tab-table');
+    if (tabTableEl) tabTableEl.addEventListener('scroll', closeFloatingColorPopover, { passive: true });
 
     function renderCustomTextBoxesTable() {
       const tbody = document.querySelector('#textBoxesTable tbody');
@@ -2932,11 +2973,6 @@
         const preview = (tb.text || '').trim();
         const label = preview ? escapeHtml(preview) : '<span style="color:var(--text-muted);font-style:italic;">(Kosong)</span>';
         const currentBg = tb.color || '#0f172a';
-        const swatchesHtml = TEXTBOX_COLOR_OPTIONS.map(opt => {
-          const isActive = (tb.color || null) === opt.value;
-          const valArg = opt.value ? `'${opt.value}'` : 'null';
-          return `<button type="button" class="textbox-color-swatch ${isActive ? 'active' : ''}" style="background:${opt.hex};" title="${opt.name}" aria-label="${opt.name}" onclick="event.stopPropagation(); setCustomTextBoxColor('${escapeHtml(tb.id)}', ${valArg})"></button>`;
-        }).join('');
         return `
           <tr>
             <td class="mono" style="color:var(--accent);font-weight:700;">T${idx + 1}</td>
@@ -2944,9 +2980,6 @@
             <td class="text-right">
               <div class="textbox-actions-cell">
                 <button type="button" class="textbox-color-btn" style="background:${escapeHtml(currentBg)};" title="Ubah warna kotak teks" aria-label="Ubah warna kotak teks" onclick="toggleTextBoxColorPopover(event, '${escapeHtml(tb.id)}')"></button>
-                <div class="textbox-color-popover ${openTextBoxColorId === tb.id ? 'open' : ''}" data-textbox-id="${escapeHtml(tb.id)}" onclick="event.stopPropagation()">
-                  ${swatchesHtml}
-                </div>
                 <button type="button" class="btn-table-delete" onclick="deleteCustomTextBox('${escapeHtml(tb.id)}')">Hapus</button>
               </div>
             </td>
@@ -4633,11 +4666,6 @@
       edgesTbody.innerHTML = edges.map(e => {
         const eKey = edgeKey(e.from, e.to);
         const currentBg = e.labelColor || '#111827';
-        const swatchesHtml = TEXTBOX_COLOR_OPTIONS.map(opt => {
-          const isActive = (e.labelColor || null) === opt.value;
-          const valArg = opt.value ? `'${opt.value}'` : 'null';
-          return `<button type="button" class="textbox-color-swatch ${isActive ? 'active' : ''}" style="background:${opt.hex};" title="${opt.name}" aria-label="${opt.name}" onclick="event.stopPropagation(); setEdgeLabelColor('${escapeHtml(eKey)}', ${valArg})"></button>`;
-        }).join('');
         return `
           <tr>
             <td class="mono"><strong>${e.from}–${e.to}</strong></td>
@@ -4646,9 +4674,6 @@
               <div class="textbox-actions-cell">
                 <span>${e.weight} km</span>
                 <button type="button" class="textbox-color-btn" style="background:${escapeHtml(currentBg)};" title="Ubah warna teks jarak" aria-label="Ubah warna teks jarak" onclick="toggleEdgeColorPopover(event, '${escapeHtml(eKey)}')"></button>
-                <div class="textbox-color-popover ${openEdgeColorKey === eKey ? 'open' : ''}" data-edge-key="${escapeHtml(eKey)}" onclick="event.stopPropagation()">
-                  ${swatchesHtml}
-                </div>
               </div>
             </td>
           </tr>
